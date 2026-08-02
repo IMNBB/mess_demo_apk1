@@ -1,60 +1,77 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
-class SharedPrefencesHelper{
-  static SharedPreferences ? _prefences;
+class AppPreferences {
+  AppPreferences._();
 
+  static final AppPreferences instance = AppPreferences._();
 
-//intialize the sharedpreferences
-  static Future<void> init() async{
-    _prefences = await SharedPreferences.getInstance();
+  SharedPreferences? _preferences;
+
+  static const String keyHasSignedUp = 'hasSignedUp';
+  static const String keyIsLoggedIn = 'isLoggedIn';
+  static const String keyOnboardingStep = 'onboardingStep';
+  static const String keyFirstName = 'firstName';
+  static const String keyLastName = 'lastName';
+  static const String keyEmail = 'email';
+  static const String keySelectedLanguage = 'selectedLanguage';
+  static const String keyUserId = 'userId';
+  static const String keyUserRole = 'userRole';
+  static const String keyNextScreen = 'nextScreen';
+  static const String keyCustomerPhone = 'customerPhone';
+  static const String keyCustomerHometown = 'customerHometown';
+  static const String keyCustomerFavouriteDish = 'customerFavouriteDish';
+  static const String keyCustomerBirthDate = 'customerBirthDate';
+  static const String keyMessId = 'messId';
+  static const String keyMessName = 'messName';
+  static const String keyMessIsVerified = 'messIsVerified';
+  static const String keyVerificationStatus = 'verificationStatus';
+  static const String keyActiveMembershipCount = 'activeMembershipCount';
+  static const String keyPendingRequestCount = 'pendingRequestCount';
+  static const String keyPackageType = 'packageType';
+  static const String keyOwnerDraftStep = 'ownerDraftStep';
+  static const String keyCustomerFormCompleted = 'customerFormCompleted';
+
+  Future<void> init() async {
+    _preferences ??= await SharedPreferences.getInstance();
   }
 
-  //creation of the object
-  static SharedPreferences get instance{
-    if(_prefences == null){
-      throw Exception("'SharedPreferences not initialized. Call init() first.'");
-
+  SharedPreferences get _store {
+    final preferences = _preferences;
+    if (preferences == null) {
+      throw StateError('AppPreferences is not initialized. Call init() first.');
     }
-    return _prefences!;
+    return preferences;
   }
 
-  //String operation 
-  static Future<bool> setString(String key , String value)async{
-    return await instance.setString(key, value);
-  }
-  static String ? getString(String key ,{String ? defaultKey}){
-    return instance.getString(key)??defaultKey;
-  }
-   static Future<bool> setBool(String key, bool value) async {
-    return await instance.setBool(key, value);
+  Future<bool> saveBool({required String key, required bool value}) {
+    return _store.setBool(key, value);
   }
 
-  static bool ? getBool(String key , {bool ? defaultKey}){
-    return instance.getBool(key)??defaultKey;
+  bool? readBool({required String key, bool? defaultValue}) {
+    return _store.getBool(key) ?? defaultValue;
   }
 
-}
-
-//how to use it
-class AuthService{
-  //declare the keys to store the name of the users
-  static const String _firstname = "firstname";
-  static const String _lastname = "lastname";
-  static const String _isLoggedIn = "isLoggedIn";
-
-
-  //how to save the data 
-  static Future<bool> saveLoginData ({
-required String firstname,
-required  String lastname,
-  }) async{
- await SharedPrefencesHelper.setString(_firstname , _firstname);
- await SharedPrefencesHelper.setString(_lastname, _lastname);
- return  SharedPrefencesHelper.setBool(_isLoggedIn , true);
+  Future<bool> saveString({required String key, required String value}) {
+    return _store.setString(key, value);
   }
 
-  //how to get the stored data we have saved
-  static String ? getUsername(){
-    return SharedPrefencesHelper.getString(_firstname);
+  String? readString({required String key, String? defaultValue}) {
+    return _store.getString(key) ?? defaultValue;
+  }
+
+  Future<bool> saveInt({required String key, required int value}) {
+    return _store.setInt(key, value);
+  }
+
+  int? readInt({required String key, int? defaultValue}) {
+    return _store.getInt(key) ?? defaultValue;
+  }
+
+  Future<bool> remove(String key) {
+    return _store.remove(key);
+  }
+
+  Future<bool> clear() {
+    return _store.clear();
   }
 }

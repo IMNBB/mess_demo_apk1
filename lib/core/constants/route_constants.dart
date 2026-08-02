@@ -1,0 +1,17 @@
+class RouteConstants {
+  const RouteConstants._();
+
+  static const welcome = '/';
+  static const signIn = '/sign-in';
+  static const signUp = '/sign-up';
+  static const businessChoice = '/business-choice';
+  static const addMessStart = '/add-mess';
+  static const addMessForm = '/add-mess/form';
+  static const customerForm = '/customer-form';
+  static const joinMessStart = '/join-mess';
+  static const messReview = '/mess-review';
+  static const messRejected = '/mess-rejected';
+  static const ownerDashboard = '/owner-dashboard';
+  static const joinRequestPending = '/join-request-pending';
+  static const customerDashboard = '/customer-dashboard';
+}
