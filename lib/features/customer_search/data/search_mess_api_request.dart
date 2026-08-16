@@ -1,16 +1,21 @@
 class SearchMessServiceRequest {
   const SearchMessServiceRequest({
     this.searchQuery,
-    this.foodVegNonVeg,
-    this.packageType,
-    this.serviceType,
+    this.foodVegNonVeg = const [],
+    this.packageType = const [],
+    this.serviceType = const [],
     this.city,
   });
 
   final String? searchQuery;
-  final int? foodVegNonVeg;
-  final int? packageType;
-  final int? serviceType;
+
+  // All four filters are multi-select. An empty list means "no filter" and the
+  // key is omitted from the body entirely — the backend treats a missing key
+  // as unfiltered. Sending [] instead would also work, but omitting keeps the
+  // payload minimal and matches the Optional[...] = None defaults.
+  final List<int> foodVegNonVeg;
+  final List<int> packageType;
+  final List<int> serviceType;
   final String? city;
 
   Map<String, dynamic> toJson() {
@@ -20,15 +25,15 @@ class SearchMessServiceRequest {
       json['search_query'] = searchQuery!.trim();
     }
 
-    if (foodVegNonVeg != null) {
+    if (foodVegNonVeg.isNotEmpty) {
       json['food_veg_non_veg'] = foodVegNonVeg;
     }
 
-    if (packageType != null) {
+    if (packageType.isNotEmpty) {
       json['package_type'] = packageType;
     }
 
-    if (serviceType != null) {
+    if (serviceType.isNotEmpty) {
       json['service_type'] = serviceType;
     }
 

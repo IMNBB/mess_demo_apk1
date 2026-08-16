@@ -3,14 +3,16 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:mess_demo_apk1/core/auth/local_auth.dart';
 import 'package:mess_demo_apk1/core/network/api_config.dart';
+import 'package:mess_demo_apk1/features/customer_search/data/foodResponseOut.dart';
 import 'package:mess_demo_apk1/features/customer_search/data/search_mess_api_request.dart';
-
 
 class SearchMessApiService {
   // Constructor
   const SearchMessApiService();
 
-  Future<void> searchMess(SearchMessServiceRequest request) async {
+  Future<SearchMessResponse> searchMess(
+    SearchMessServiceRequest request,
+  ) async {
     // Get access token
     final token = AuthSession.instance.accessToken;
 
@@ -19,7 +21,7 @@ class SearchMessApiService {
     }
 
     final response = await http.post(
-      ApiConfig.uri('/search_mess'),
+      ApiConfig.uri('/search/search_mess'),
       headers: {
         'Content-Type': 'application/json',
         'Authorization': 'Bearer $token',
@@ -28,7 +30,7 @@ class SearchMessApiService {
     );
 
     if (response.statusCode == 200) {
-      return;
+      return SearchMessResponse.fromJson(jsonDecode(response.body));
     }
 
     if (response.statusCode == 401 || response.statusCode == 403) {
@@ -42,8 +44,7 @@ class SearchMessApiService {
     try {
       final body = jsonDecode(response.body);
 
-      final detail =
-          body is Map<String, dynamic> ? body['detail'] : null;
+      final detail = body is Map<String, dynamic> ? body['detail'] : null;
 
       if (detail is String && detail.trim().isNotEmpty) {
         return detail;

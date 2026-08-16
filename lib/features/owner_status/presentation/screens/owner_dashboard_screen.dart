@@ -1,94 +1,152 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mess_demo_apk1/core/theme/app_colors.dart';
 import 'package:mess_demo_apk1/core/widgets/layout/app_scaffold.dart';
+import 'package:mess_demo_apk1/features/members/presentaion/mess_members.dart';
+import 'package:mess_demo_apk1/features/owner_status/presentation/provider/future_provider.dart';
 import 'package:mess_demo_apk1/preferences/appprefs.dart';
 
-class OwnerDashboardScreen extends StatefulWidget {
+class OwnerDashboardScreen extends ConsumerWidget {
   const OwnerDashboardScreen({super.key});
 
   @override
-  State<OwnerDashboardScreen> createState() => _OwnerDashboardScreenState();
-}
-
-class _OwnerDashboardScreenState extends State<OwnerDashboardScreen> {
-  bool _isMessOpen = true;
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final prefs = AppPreferences.instance;
+
     final firstName =
         prefs.readString(
           key: AppPreferences.keyFirstName,
           defaultValue: 'Owner',
         ) ??
         'Owner';
-    final messName =
-        prefs.readString(
-          key: AppPreferences.keyMessName,
-          defaultValue: 'Your mess',
-        ) ??
-        'Your mess';
 
-    return AppScaffold(
-      child: Padding(
-        padding: const EdgeInsets.only(top: 20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _OwnerHeader(firstName: firstName, messName: messName),
-            const SizedBox(height: 18),
-            _MessStatusCard(
-              isOpen: _isMessOpen,
-              onChanged: (value) => setState(() => _isMessOpen = value),
+    final messAsync = ref.watch(messDetailsFutureProvider);
+
+    return messAsync.when(
+      // =========================
+      // LOADING
+      // =========================
+      loading: () {
+        return const AppScaffold(
+          child: Center(child: CircularProgressIndicator()),
+        );
+      },
+
+      // =========================
+      // ERROR
+      // =========================
+      error: (error, stackTrace) {
+        return AppScaffold(
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Text(error.toString(), textAlign: TextAlign.center),
             ),
-            const SizedBox(height: 18),
-            Text(
-              'Today meals',
-              style: Theme.of(
-                context,
-              ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+          ),
+        );
+      },
+
+      // =========================
+      // DATA
+      // =========================
+      data: (mess) {
+        return AppScaffold(
+          child: Padding(
+            padding: const EdgeInsets.only(top: 20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // =========================
+                // HEADER
+                // =========================
+                _OwnerHeader(firstName: firstName, messName: mess.messName),
+
+                const SizedBox(height: 18),
+
+                // =========================
+                // MESS STATUS
+                // =========================
+                const _MessStatusCard(),
+
+                const SizedBox(height: 18),
+
+                // =========================
+                // TODAY MEALS
+                // =========================
+                Text(
+                  'Today meals',
+                  style: Theme.of(
+                    context,
+                  ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+                ),
+
+                const SizedBox(height: 10),
+
+                const _TodayMealCard(
+                  icon: Icons.free_breakfast_rounded,
+                  mealName: 'Breakfast',
+                  memberCount: 18,
+                  timeLabel: '8:00 AM - 10:00 AM',
+                  statusLabel: 'Running',
+                ),
+
+                const _TodayMealCard(
+                  icon: Icons.lunch_dining_rounded,
+                  mealName: 'Lunch',
+                  memberCount: 24,
+                  timeLabel: '12:30 PM - 2:30 PM',
+                  statusLabel: 'Next',
+                ),
+
+                const _TodayMealCard(
+                  icon: Icons.dinner_dining_rounded,
+                  mealName: 'Dinner',
+                  memberCount: 20,
+                  timeLabel: '8:00 PM - 10:00 PM',
+                  statusLabel: 'Today',
+                ),
+
+                const SizedBox(height: 8),
+
+                // =========================
+                // PENDING REQUESTS
+                // =========================
+                const _PendingRequestsCard(requestCount: 3),
+
+                const SizedBox(height: 18),
+
+                // =========================
+                // QUICK WORK
+                // =========================
+                Text(
+                  'Quick work',
+                  style: Theme.of(
+                    context,
+                  ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+                ),
+
+                const SizedBox(height: 10),
+
+                const _QuickActionGrid(),
+
+                const SizedBox(height: 18),
+
+                // =========================
+                // SUPPORT
+                // =========================
+                const _SupportCard(),
+              ],
             ),
-            const SizedBox(height: 10),
-            const _TodayMealCard(
-              icon: Icons.free_breakfast_rounded,
-              mealName: 'Breakfast',
-              memberCount: 18,
-              timeLabel: '8:00 AM - 10:00 AM',
-              statusLabel: 'Running',
-            ),
-            const _TodayMealCard(
-              icon: Icons.lunch_dining_rounded,
-              mealName: 'Lunch',
-              memberCount: 24,
-              timeLabel: '12:30 PM - 2:30 PM',
-              statusLabel: 'Next',
-            ),
-            const _TodayMealCard(
-              icon: Icons.dinner_dining_rounded,
-              mealName: 'Dinner',
-              memberCount: 20,
-              timeLabel: '8:00 PM - 10:00 PM',
-              statusLabel: 'Today',
-            ),
-            const SizedBox(height: 8),
-            const _PendingRequestsCard(requestCount: 3),
-            const SizedBox(height: 18),
-            Text(
-              'Quick work',
-              style: Theme.of(
-                context,
-              ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
-            ),
-            const SizedBox(height: 10),
-            const _QuickActionGrid(),
-            const SizedBox(height: 18),
-            const _SupportCard(),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 }
+
+// ============================================================
+// OWNER HEADER
+// ============================================================
 
 class _OwnerHeader extends StatelessWidget {
   const _OwnerHeader({required this.firstName, required this.messName});
@@ -132,16 +190,27 @@ class _OwnerHeader extends StatelessWidget {
   }
 }
 
-class _MessStatusCard extends StatelessWidget {
-  const _MessStatusCard({required this.isOpen, required this.onChanged});
+// ============================================================
+// MESS STATUS CARD
+// ============================================================
 
-  final bool isOpen;
-  final ValueChanged<bool> onChanged;
+class _MessStatusCard extends StatefulWidget {
+  const _MessStatusCard();
+
+  @override
+  State<_MessStatusCard> createState() => _MessStatusCardState();
+}
+
+class _MessStatusCardState extends State<_MessStatusCard> {
+  bool _isMessOpen = true;
 
   @override
   Widget build(BuildContext context) {
-    final statusColor = isOpen ? AppColors.primary : AppColors.danger;
-    final statusSoft = isOpen ? AppColors.primarySoft : AppColors.dangerSoft;
+    final statusColor = _isMessOpen ? AppColors.primary : AppColors.danger;
+
+    final statusSoft = _isMessOpen
+        ? AppColors.primarySoft
+        : AppColors.dangerSoft;
 
     return _Panel(
       child: Row(
@@ -154,17 +223,21 @@ class _MessStatusCard extends StatelessWidget {
               borderRadius: BorderRadius.circular(12),
             ),
             child: Icon(
-              isOpen ? Icons.storefront_rounded : Icons.store_mall_directory,
+              _isMessOpen
+                  ? Icons.storefront_rounded
+                  : Icons.store_mall_directory,
               color: statusColor,
             ),
           ),
+
           const SizedBox(width: 14),
+
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  isOpen ? 'Mess is open' : 'Mess is closed',
+                  _isMessOpen ? 'Mess is open' : 'Mess is closed',
                   style: const TextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.w800,
@@ -172,7 +245,7 @@ class _MessStatusCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  isOpen
+                  _isMessOpen
                       ? 'Customers can see your mess today.'
                       : 'Customers will see closed status.',
                   style: const TextStyle(color: AppColors.textMuted),
@@ -180,12 +253,24 @@ class _MessStatusCard extends StatelessWidget {
               ],
             ),
           ),
-          Switch(value: isOpen, onChanged: onChanged),
+
+          Switch(
+            value: _isMessOpen,
+            onChanged: (value) {
+              setState(() {
+                _isMessOpen = value;
+              });
+            },
+          ),
         ],
       ),
     );
   }
 }
+
+// ============================================================
+// TODAY MEAL CARD
+// ============================================================
 
 class _TodayMealCard extends StatelessWidget {
   const _TodayMealCard({
@@ -217,7 +302,9 @@ class _TodayMealCard extends StatelessWidget {
             ),
             child: Icon(icon, color: AppColors.primary),
           ),
+
           const SizedBox(width: 12),
+
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -237,12 +324,17 @@ class _TodayMealCard extends StatelessWidget {
               ],
             ),
           ),
+
           _StatusPill(label: statusLabel),
         ],
       ),
     );
   }
 }
+
+// ============================================================
+// PENDING REQUESTS
+// ============================================================
 
 class _PendingRequestsCard extends StatelessWidget {
   const _PendingRequestsCard({required this.requestCount});
@@ -273,7 +365,9 @@ class _PendingRequestsCard extends StatelessWidget {
                   color: Colors.white,
                 ),
               ),
+
               const SizedBox(width: 14),
+
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -296,6 +390,7 @@ class _PendingRequestsCard extends StatelessWidget {
                   ],
                 ),
               ),
+
               const Icon(Icons.arrow_forward_rounded, color: Colors.white),
             ],
           ),
@@ -305,18 +400,42 @@ class _PendingRequestsCard extends StatelessWidget {
   }
 }
 
+// ============================================================
+// QUICK ACTION GRID
+// ============================================================
+
 class _QuickActionGrid extends StatelessWidget {
   const _QuickActionGrid();
 
   @override
   Widget build(BuildContext context) {
-    const actions = [
-      _QuickAction(Icons.group_rounded, 'Requests'),
-      _QuickAction(Icons.people_alt_rounded, 'Members'),
-      _QuickAction(Icons.schedule_rounded, 'Timings'),
-      _QuickAction(Icons.event_busy_rounded, 'Closed days'),
-      _QuickAction(Icons.inventory_2_rounded, 'Packages'),
-      _QuickAction(Icons.storefront_rounded, 'Mess profile'),
+    final actions = [
+      _QuickAction(Icons.group_rounded, 'Requests', () {
+        // TODO
+      }),
+
+      _QuickAction(Icons.people_alt_rounded, 'Members', () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const MembersScreen()),
+        );
+      }),
+
+      _QuickAction(Icons.schedule_rounded, 'Timings', () {
+        // TODO
+      }),
+
+      _QuickAction(Icons.event_busy_rounded, 'Closed days', () {
+        // TODO
+      }),
+
+      _QuickAction(Icons.inventory_2_rounded, 'Packages', () {
+        // TODO
+      }),
+
+      _QuickAction(Icons.storefront_rounded, 'Mess profile', () {
+        // TODO
+      }),
     ];
 
     return GridView.builder(
@@ -331,11 +450,15 @@ class _QuickActionGrid extends StatelessWidget {
       ),
       itemBuilder: (context, index) {
         final action = actions[index];
+
         return _QuickActionTile(action: action);
       },
     );
   }
 }
+// ============================================================
+// QUICK ACTION TILE
+// ============================================================
 
 class _QuickActionTile extends StatelessWidget {
   const _QuickActionTile({required this.action});
@@ -349,7 +472,7 @@ class _QuickActionTile extends StatelessWidget {
       borderRadius: BorderRadius.circular(AppRadius.card),
       child: InkWell(
         borderRadius: BorderRadius.circular(AppRadius.card),
-        onTap: () {},
+        onTap: action.onTap,
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           decoration: BoxDecoration(
@@ -376,6 +499,10 @@ class _QuickActionTile extends StatelessWidget {
   }
 }
 
+// ============================================================
+// SUPPORT CARD
+// ============================================================
+
 class _SupportCard extends StatelessWidget {
   const _SupportCard();
 
@@ -399,6 +526,10 @@ class _SupportCard extends StatelessWidget {
   }
 }
 
+// ============================================================
+// PANEL
+// ============================================================
+
 class _Panel extends StatelessWidget {
   const _Panel({required this.child, this.margin});
 
@@ -420,6 +551,10 @@ class _Panel extends StatelessWidget {
     );
   }
 }
+
+// ============================================================
+// STATUS PILL
+// ============================================================
 
 class _StatusPill extends StatelessWidget {
   const _StatusPill({required this.label});
@@ -446,9 +581,13 @@ class _StatusPill extends StatelessWidget {
   }
 }
 
+// ============================================================
+// QUICK ACTION MODEL
+// ============================================================
 class _QuickAction {
-  const _QuickAction(this.icon, this.label);
+  const _QuickAction(this.icon, this.label, this.onTap);
 
   final IconData icon;
   final String label;
+  final VoidCallback onTap;
 }

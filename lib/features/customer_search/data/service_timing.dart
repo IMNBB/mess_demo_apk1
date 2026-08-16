@@ -5,13 +5,13 @@ class ServiceTiming {
     required this.endTime,
   });
 
-  final int foodTypeId;
+  final int? foodTypeId;
   final String startTime;
   final String endTime;
 
   factory ServiceTiming.fromJson(Map<String, dynamic> json) {
     return ServiceTiming(
-      foodTypeId: json['food_type_id'] as int,
+      foodTypeId: json['food_type_id'] as int?,
       startTime: json['start_time'] as String,
       endTime: json['end_time'] as String,
     );

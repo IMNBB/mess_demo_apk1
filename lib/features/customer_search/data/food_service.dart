@@ -1,8 +1,5 @@
 class FoodService {
-  const FoodService({
-    required this.foodTypeId,
-    required this.foodTypeName,
-  });
+  const FoodService({required this.foodTypeId, required this.foodTypeName});
 
   final int foodTypeId;
   final String foodTypeName;

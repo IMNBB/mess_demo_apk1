@@ -1,10 +1,11 @@
-import 'package:mess_demo_apk1/features/customer_search/data/foodService.dart';
+import 'package:mess_demo_apk1/features/customer_search/data/food_service.dart';
 import 'package:mess_demo_apk1/features/customer_search/data/food_service_type.dart';
 import 'package:mess_demo_apk1/features/customer_search/data/food_veg_non_veg.dart';
 import 'package:mess_demo_apk1/features/customer_search/data/form_schedule.dart';
 import 'package:mess_demo_apk1/features/customer_search/data/monthly_package.dart';
 import 'package:mess_demo_apk1/features/customer_search/data/package_type.dart';
 import 'package:mess_demo_apk1/features/customer_search/data/service_timing.dart';
+
 class MessOut {
   const MessOut({
     required this.messId,
@@ -29,7 +30,9 @@ class MessOut {
   final String messName;
   final String messAddress;
   final String messDescription;
-  final String messPhone;
+
+  // Backend declares mess_phone as `str | None`, so this must be nullable.
+  final String? messPhone;
   final String messCity;
   final int messPincode;
 
@@ -52,7 +55,7 @@ class MessOut {
       messName: json['mess_name'] as String,
       messAddress: json['mess_address'] as String,
       messDescription: json['mess_description'] as String,
-      messPhone: json['mess_phone'] as String,
+      messPhone: json['mess_phone'] as String?,
       messCity: json['mess_city'] as String,
       messPincode: json['mess_pincode'] as int,
 
@@ -64,10 +67,9 @@ class MessOut {
           .map((e) => FoodServiceType.fromJson(e as Map<String, dynamic>))
           .toList(),
 
-      foodVegNonVegTypes:
-          (json['food_veg_non_veg_types'] as List<dynamic>)
-              .map((e) => VegNonVegType.fromJson(e as Map<String, dynamic>))
-              .toList(),
+      foodVegNonVegTypes: (json['food_veg_non_veg_types'] as List<dynamic>)
+          .map((e) => VegNonVegType.fromJson(e as Map<String, dynamic>))
+          .toList(),
 
       serviceTimings: (json['service_timings'] as List<dynamic>)
           .map((e) => ServiceTiming.fromJson(e as Map<String, dynamic>))
@@ -81,8 +83,10 @@ class MessOut {
           .map((e) => PackageType.fromJson(e as Map<String, dynamic>))
           .toList(),
 
+      // monthly_packages_config is Optional on the backend, so guard against
+      // null instead of blind-casting to List<dynamic>.
       monthlyPackagesConfig:
-          (json['monthly_packages_config'] as List<dynamic>)
+          (json['monthly_packages_config'] as List<dynamic>? ?? const [])
               .map((e) => MonthlyPackage.fromJson(e as Map<String, dynamic>))
               .toList(),
 
@@ -91,4 +95,50 @@ class MessOut {
       isVerified: json['is_verified'] as bool,
     );
   }
+}
+
+/// Display helpers used by the search result card.
+///
+/// These were being called on MessOut (mess.name, mess.area, mess.foodText,
+/// mess.packageText, mess.timingText) but never defined anywhere, which broke
+/// compilation. They live here as an extension so MessOut stays a pure
+/// transport model.
+extension MessOutDisplay on MessOut {
+  String get name => messName;
+
+  String get area => messCity;
+
+  /// e.g. "Veg, Non-Veg" — falls back to meal types, then a neutral label.
+  String get foodText {
+    if (foodVegNonVegTypes.isNotEmpty) {
+      return foodVegNonVegTypes.map((e) => e.typeName).join(', ');
+    }
+    if (foodServices.isNotEmpty) {
+      return foodServices.map((e) => e.foodTypeName).join(', ');
+    }
+    return 'Food type not listed';
+  }
+
+  /// e.g. "Monthly, Flexible"
+  String get packageText {
+    if (packageTypes.isEmpty) return 'No packages listed';
+    return packageTypes.map((e) => e.packageName).join(', ');
+  }
+
+  /// e.g. "09:00–11:00" for the first configured slot, with a count suffix
+  /// when the mess runs more than one.
+  String get timingText {
+    if (serviceTimings.isEmpty) return 'Timings not set';
+    final first = serviceTimings.first;
+    final base = '${_hhmm(first.startTime)}–${_hhmm(first.endTime)}';
+    if (serviceTimings.length == 1) return base;
+    return '$base +${serviceTimings.length - 1} more';
+  }
+}
+
+/// Backend sends time as "HH:MM:SS"; trim the seconds for display.
+String _hhmm(String raw) {
+  final parts = raw.split(':');
+  if (parts.length >= 2) return '${parts[0]}:${parts[1]}';
+  return raw;
 }

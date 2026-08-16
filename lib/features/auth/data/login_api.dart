@@ -15,6 +15,9 @@ class AuthApiService {
       body: jsonEncode(request.toJson()),
     );
 
+    print('STATUS: ${response.statusCode}');
+    print('BODY: ${response.body}');
+
     if (response.statusCode == 200) {
       final decoded = jsonDecode(response.body) as Map<String, dynamic>;
       return LoginResponse.fromJson(decoded);
