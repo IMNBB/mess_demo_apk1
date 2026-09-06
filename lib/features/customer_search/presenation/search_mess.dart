@@ -5,6 +5,7 @@ import 'package:mess_demo_apk1/core/localization/localization_controller.dart';
 import 'package:mess_demo_apk1/core/theme/app_colors.dart';
 import 'package:mess_demo_apk1/core/widgets/layout/app_scaffold.dart';
 import 'package:mess_demo_apk1/features/customer_search/presenation/provider/search_provider.dart';
+import 'package:mess_demo_apk1/features/joining_request_mess.dart/presentation/mess_details.dart';
 
 // NOTE: replace 'your_app' above with your actual package name from pubspec.yaml
 
@@ -24,12 +25,19 @@ class JoinMessStartScreen extends ConsumerStatefulWidget {
 
 class _JoinMessStartScreenState extends ConsumerState<JoinMessStartScreen> {
   final _searchController = TextEditingController();
+  final _scrollController = ScrollController();
   final Set<_FoodFilter> _foodFilters = {};
   final Set<_PackageFilter> _packageFilters = {};
 
   @override
   void initState() {
     super.initState();
+    _scrollController.addListener(() {
+      if (_scrollController.position.pixels >=
+          _scrollController.position.maxScrollExtent - 300) {
+        ref.read(searchNotifierProvider.notifier).loadMore();
+      }
+    });
     // trigger an initial search so the list isn't empty on first load
     WidgetsBinding.instance.addPostFrameCallback((_) {
       ref.read(searchNotifierProvider.notifier).search();
@@ -39,6 +47,7 @@ class _JoinMessStartScreenState extends ConsumerState<JoinMessStartScreen> {
   @override
   void dispose() {
     _searchController.dispose();
+    _scrollController.dispose();
     super.dispose();
   }
 
@@ -247,9 +256,16 @@ class _JoinMessStartScreenState extends ConsumerState<JoinMessStartScreen> {
                   return ListView.builder(
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
-
-                    itemCount: searchState.results.length,
+                    itemCount:
+                        searchState.results.length +
+                        (searchState.isLoadingMore ? 1 : 0),
                     itemBuilder: (context, index) {
+                      if (index == searchState.results.length) {
+                        return const Padding(
+                          padding: EdgeInsets.all(16),
+                          child: Center(child: CircularProgressIndicator()),
+                        );
+                      }
                       final mess = searchState.results[index];
                       return MessCard(
                         name: mess.messName,
@@ -284,6 +300,14 @@ class _JoinMessStartScreenState extends ConsumerState<JoinMessStartScreen> {
                                 return '$name: $time';
                               }).toList()
                             : ['No service timings listed'],
+                        onViewDetails: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => MessDetailScreen(mess: mess),
+                            ),
+                          );
+                        },
                       );
                     },
                   );
@@ -444,6 +468,7 @@ class MessCard extends StatelessWidget {
     required this.foodText,
     required this.packageText,
     required this.timingLines,
+    required this.onViewDetails,
   });
 
   final String name;
@@ -451,6 +476,8 @@ class MessCard extends StatelessWidget {
   final String foodText;
   final String packageText;
   final List<String> timingLines;
+
+  final VoidCallback onViewDetails;
 
   @override
   Widget build(BuildContext context) {
@@ -538,6 +565,15 @@ class MessCard extends StatelessWidget {
                   .toList(),
             ),
           ],
+
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton(
+              onPressed: onViewDetails,
+              child: const Text('View Details'),
+            ),
+          ),
         ],
       ),
     );

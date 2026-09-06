@@ -36,7 +36,7 @@ class AppRouter {
       RouteConstants.messReview => const MessReviewScreen(),
       RouteConstants.messRejected => const MessRejectedScreen(),
       RouteConstants.ownerDashboard => const OwnerDashboardScreen(),
-      RouteConstants.joinRequestPending => const JoinRequestPendingScreen(),
+      RouteConstants.joinRequestPending => const CustomerDashboardScreen(),
       RouteConstants.customerDashboard => const CustomerDashboardScreen(),
       _ => const WelcomeScreen(),
     };

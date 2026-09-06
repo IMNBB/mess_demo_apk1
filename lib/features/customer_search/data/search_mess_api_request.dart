@@ -5,6 +5,7 @@ class SearchMessServiceRequest {
     this.packageType = const [],
     this.serviceType = const [],
     this.city,
+    this.page = 1,
   });
 
   final String? searchQuery;
@@ -17,7 +18,7 @@ class SearchMessServiceRequest {
   final List<int> packageType;
   final List<int> serviceType;
   final String? city;
-
+  final int page;
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
 
@@ -40,6 +41,7 @@ class SearchMessServiceRequest {
     if (city != null && city!.trim().isNotEmpty) {
       json['city'] = city!.trim();
     }
+    json['page'] = page;
 
     return json;
   }
