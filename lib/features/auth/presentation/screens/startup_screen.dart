@@ -44,12 +44,6 @@ class _StartupScreenState extends ConsumerState<StartupScreen> {
     try {
       final status = await const AppStatusApiService().fetch();
       final destination = PostAuthRouter.fromAppStatus(status);
-      if (destination == null) {
-        // Admin accounts have no screens in the mobile app.
-        await AuthFlow.signOut(container: container);
-        _open(RouteConstants.welcome);
-        return;
-      }
       _open(destination.routeName, destination.arguments);
     } on SessionExpiredException catch (error) {
       // The session ended (refresh failed): the app shell also reacts to this event.

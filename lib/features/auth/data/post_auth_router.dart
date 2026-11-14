@@ -10,16 +10,16 @@ class PostAuthDestination {
 }
 
 /// The single place that decides which screen follows sign-up, sign-in or app start.
-/// Returns null for admin accounts (the mobile app has no admin screens).
+/// Admin accounts open the admin home; customers and owners are routed as before.
 class PostAuthRouter {
   const PostAuthRouter._();
 
-  static PostAuthDestination? fromStartupFlags(
+  static PostAuthDestination fromStartupFlags(
     LoginUser user,
     StartupFlags flags,
   ) {
     if (user.role == 'admin' || user.accountType == 'admin') {
-      return null;
+      return const PostAuthDestination(RouteConstants.adminHome);
     }
     return _decide(
       isOwnerAccount: user.accountType == 'owner',
@@ -33,9 +33,9 @@ class PostAuthRouter {
     );
   }
 
-  static PostAuthDestination? fromAppStatus(AppStatusResponse status) {
+  static PostAuthDestination fromAppStatus(AppStatusResponse status) {
     if (status.role == 'admin' || status.accountType == 'admin') {
-      return null;
+      return const PostAuthDestination(RouteConstants.adminHome);
     }
     final accountType = status.accountType;
     return _decide(

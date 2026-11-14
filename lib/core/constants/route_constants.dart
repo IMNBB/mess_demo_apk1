@@ -15,4 +15,5 @@ class RouteConstants {
   static const ownerDashboard = '/owner-dashboard';
   static const joinRequestPending = '/join-request-pending';
   static const customerDashboard = '/customer-dashboard';
+  static const adminHome = '/admin';
 }

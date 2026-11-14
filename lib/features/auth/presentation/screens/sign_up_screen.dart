@@ -76,13 +76,6 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
       final destination = await AuthFlow.completeSignIn(response);
       if (!mounted) return;
 
-      if (destination == null) {
-        setState(() {
-          _signUpError = localizations.text('auth.adminNotSupported');
-        });
-        return;
-      }
-
       Navigator.of(context).pushNamedAndRemoveUntil(
         destination.routeName,
         (route) => false,

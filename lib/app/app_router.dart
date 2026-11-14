@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:mess_demo_apk1/core/constants/route_constants.dart';
 import 'package:mess_demo_apk1/features/add_mess/presentation/screens/add_mess_form_screen.dart';
 import 'package:mess_demo_apk1/features/add_mess/presentation/screens/add_mess_start_screen.dart';
+import 'package:mess_demo_apk1/core/auth/local_auth.dart';
+import 'package:mess_demo_apk1/features/admin/presentation/admin_home_screen.dart';
 import 'package:mess_demo_apk1/features/auth/presentation/screens/sign_in_screen.dart';
 import 'package:mess_demo_apk1/features/auth/presentation/screens/startup_screen.dart';
 import 'package:mess_demo_apk1/features/auth/presentation/screens/sign_up_screen.dart';
@@ -14,9 +16,15 @@ import 'package:mess_demo_apk1/features/owner_status/presentation/screens/mess_r
 import 'package:mess_demo_apk1/features/owner_status/presentation/screens/mess_review_screen.dart';
 import 'package:mess_demo_apk1/features/owner_status/presentation/screens/owner_dashboard_screen.dart';
 import 'package:mess_demo_apk1/features/onboarding/presentation/screens/welcome_screen.dart';
+import 'package:mess_demo_apk1/preferences/appprefs.dart';
 
 class AppRouter {
   const AppRouter._();
+
+  static bool get _isAdminSession =>
+      AuthSession.instance.hasSession &&
+      AppPreferences.instance.readString(key: AppPreferences.keyUserRole) ==
+          'admin';
 
   static Route<dynamic> onGenerateRoute(RouteSettings settings) {
     final addMessInitialStep = settings.arguments is int
@@ -44,6 +52,11 @@ class AppRouter {
       RouteConstants.ownerDashboard => const OwnerDashboardScreen(),
       RouteConstants.joinRequestPending => const CustomerDashboardScreen(),
       RouteConstants.customerDashboard => const CustomerDashboardScreen(),
+      // Only an admin session may open the admin home; anyone else is sent through the
+      // startup screen, which opens the screen that belongs to their own account.
+      RouteConstants.adminHome => _isAdminSession
+          ? const AdminHomeScreen()
+          : const StartupScreen(),
       _ => const WelcomeScreen(),
     };
 

@@ -13,16 +13,10 @@ class AuthFlow {
   const AuthFlow._();
 
   /// Stores the tokens (secure storage) and the non-secret profile values, and returns
-  /// the screen to open. Returns null for admin accounts: the mobile app has no admin
-  /// screens, so such a session is closed again and nothing is stored.
-  static Future<PostAuthDestination?> completeSignIn(
+  /// the screen to open (admin accounts open the admin home).
+  static Future<PostAuthDestination> completeSignIn(
     LoginResponse response,
   ) async {
-    if (response.user.role == 'admin' || response.user.accountType == 'admin') {
-      await _logoutOnServer(response.refreshToken);
-      return null;
-    }
-
     // A new login: refreshes started for an earlier login can no longer touch it.
     await AuthSession.instance.startSession(
       accessToken: response.accessToken,
