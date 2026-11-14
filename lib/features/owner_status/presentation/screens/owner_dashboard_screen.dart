@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mess_demo_apk1/core/theme/app_colors.dart';
 import 'package:mess_demo_apk1/core/widgets/layout/app_scaffold.dart';
+import 'package:mess_demo_apk1/features/joining_request_mess.dart/presentation/request_screen.dart';
 import 'package:mess_demo_apk1/features/members/presentaion/mess_members.dart';
 import 'package:mess_demo_apk1/features/owner_status/presentation/provider/future_provider.dart';
 import 'package:mess_demo_apk1/preferences/appprefs.dart';
@@ -111,7 +112,7 @@ class OwnerDashboardScreen extends ConsumerWidget {
                 // =========================
                 // PENDING REQUESTS
                 // =========================
-                const _PendingRequestsCard(requestCount: 3),
+                _PendingRequestsCard(requestCount: 3, messId: mess.messId),
 
                 const SizedBox(height: 18),
 
@@ -127,7 +128,7 @@ class OwnerDashboardScreen extends ConsumerWidget {
 
                 const SizedBox(height: 10),
 
-                const _QuickActionGrid(),
+                _QuickActionGrid(messId: mess.messId),
 
                 const SizedBox(height: 18),
 
@@ -337,9 +338,13 @@ class _TodayMealCard extends StatelessWidget {
 // ============================================================
 
 class _PendingRequestsCard extends StatelessWidget {
-  const _PendingRequestsCard({required this.requestCount});
+  const _PendingRequestsCard({
+    required this.requestCount,
+    required this.messId,
+  });
 
   final int requestCount;
+  final int messId;
 
   @override
   Widget build(BuildContext context) {
@@ -348,7 +353,13 @@ class _PendingRequestsCard extends StatelessWidget {
       borderRadius: BorderRadius.circular(AppRadius.card),
       child: InkWell(
         borderRadius: BorderRadius.circular(AppRadius.card),
-        onTap: () {},
+        onTap: () {
+          Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => PackageTypeSelector(messId: messId),
+            ),
+          );
+        },
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Row(
@@ -405,13 +416,19 @@ class _PendingRequestsCard extends StatelessWidget {
 // ============================================================
 
 class _QuickActionGrid extends StatelessWidget {
-  const _QuickActionGrid();
+  const _QuickActionGrid({required this.messId});
+
+  final int messId;
 
   @override
   Widget build(BuildContext context) {
     final actions = [
       _QuickAction(Icons.group_rounded, 'Requests', () {
-        // TODO
+        Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => PackageTypeSelector(messId: messId),
+          ),
+        );
       }),
 
       _QuickAction(Icons.people_alt_rounded, 'Members', () {

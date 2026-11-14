@@ -1,3 +1,4 @@
+import 'package:mess_demo_apk1/features/customer_search/data/flexible_package.dart';
 import 'package:mess_demo_apk1/features/customer_search/data/food_service.dart';
 import 'package:mess_demo_apk1/features/customer_search/data/food_service_type.dart';
 import 'package:mess_demo_apk1/features/customer_search/data/food_veg_non_veg.dart';
@@ -90,8 +91,15 @@ class MessOut {
               .map((e) => MonthlyPackage.fromJson(e as Map<String, dynamic>))
               .toList(),
 
-      flexiblePackagesConfig: json['flexible_packages_config'],
-
+      // flexiblePackagesConfig: json['flexible_packages_config'],
+      flexiblePackagesConfig:
+          (json['flexible_packages_config'] as List<dynamic>? ?? const [])
+              .map(
+                (e) => FlexiblePackageConfigOut.fromJson(
+                  e as Map<String, dynamic>,
+                ),
+              )
+              .toList(),
       isVerified: json['is_verified'] as bool,
     );
   }

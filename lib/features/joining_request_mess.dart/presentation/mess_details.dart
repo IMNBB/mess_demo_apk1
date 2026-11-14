@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mess_demo_apk1/features/customer_search/data/flexible_package.dart';
 import 'package:mess_demo_apk1/features/customer_search/data/messOut.dart';
 import 'package:mess_demo_apk1/features/customer_search/data/monthly_package.dart';
+import 'package:mess_demo_apk1/features/customer_status/presentation/screens/customer_dashboard_screen.dart';
 import 'package:mess_demo_apk1/features/joining_request_mess.dart/flexible_joining_request.dart/data/flexible_package_api.dart';
 import 'package:mess_demo_apk1/features/joining_request_mess.dart/flexible_joining_request.dart/data/flexible_package_request.dart';
 import 'package:mess_demo_apk1/features/joining_request_mess.dart/monthly_joining_request.dart/data/monthly_package_api.dart';
@@ -24,6 +25,7 @@ class MessDetailScreen extends ConsumerStatefulWidget {
 class _MessDetailScreenState extends ConsumerState<MessDetailScreen> {
   int?
   _selectedPackageTypeId; // 1 = monthly, 2 = flexible — from mess.packageTypes
+  final Set<int> _selectedVegNonVegTypeIds = {};
   final Set<int> _selectedFoodTypeIds = {};
   final _daysController = TextEditingController();
   final _coinsController = TextEditingController();
@@ -33,8 +35,10 @@ class _MessDetailScreenState extends ConsumerState<MessDetailScreen> {
   @override
   void initState() {
     super.initState();
-    if (widget.mess.packageTypes.isNotEmpty) {
-      _selectedPackageTypeId = widget.mess.packageTypes.first.packageTypeId;
+    if (widget.mess.foodVegNonVegTypes.isNotEmpty) {
+      _selectedVegNonVegTypeIds.add(
+        widget.mess.foodVegNonVegTypes.first.typeId,
+      );
     }
   }
 
@@ -73,18 +77,38 @@ class _MessDetailScreenState extends ConsumerState<MessDetailScreen> {
     });
   }
 
+  // void _selectVegNonVegType(int typeId) {
+  //   setState(() {
+  //     _selectedVegNonVegTypeIds = typeId;
+  //     _selectedFoodTypeIds.clear();
+  //     _submitError = null;
+  //   });
+  // }
+  void _toggleVegNonVegType(int typeId) {
+    setState(() {
+      if (_selectedVegNonVegTypeIds.contains(typeId)) {
+        _selectedVegNonVegTypeIds.remove(typeId);
+      } else {
+        _selectedVegNonVegTypeIds.add(typeId);
+      }
+      _submitError = null;
+    });
+  }
+
   Future<void> _submit() async {
     setState(() => _submitError = null);
 
+    if (_selectedVegNonVegTypeIds.isEmpty) {
+      setState(() => _submitError = 'Select Veg or Non-Veg.');
+      return;
+    }
     if (_selectedFoodTypeIds.isEmpty) {
       setState(() => _submitError = 'Select at least one food type.');
       return;
     }
 
-    // Placeholder IDs — replace with real selections once service_type_id /
-    // service_offered_id UI is defined. Flagging so it's not silently wrong.
-    const serviceTypeIds = <int>[0];
-    const serviceOfferedIds = <int>[1];
+    final serviceTypeIds = _selectedVegNonVegTypeIds.toList(); // veg / non-veg
+    const serviceOfferedIds = <int>[1]; // still a placeholder
     final packageTypeIds = _selectedPackageTypeId!;
     final foodTypeIds = _selectedFoodTypeIds.toList();
 
@@ -143,13 +167,17 @@ class _MessDetailScreenState extends ConsumerState<MessDetailScreen> {
       builder: (_) => AlertDialog(
         title: const Text('Request submitted'),
         content: Text(
-          'Status: ${response.status}\nValid till: ${response.requestValidTill}',
+          'Status: ${response.status}\n'
+          'Valid till: ${response.requestValidTill}',
         ),
         actions: [
           TextButton(
             onPressed: () {
-              Navigator.pop(context); // close dialog
-              Navigator.pop(context); // back to search
+              Navigator.of(context).pushReplacement(
+                MaterialPageRoute(
+                  builder: (context) => CustomerDashboardScreen(),
+                ),
+              );
             },
             child: const Text('OK'),
           ),
@@ -197,8 +225,15 @@ class _MessDetailScreenState extends ConsumerState<MessDetailScreen> {
               const SizedBox(height: 8),
               Wrap(
                 spacing: 10,
-                children: mess.foodVegNonVegTypes.map((food) {
-                  return Chip(label: Text(food.typeName));
+                children: mess.foodVegNonVegTypes.map((type) {
+                  final selected = _selectedVegNonVegTypeIds.contains(
+                    type.typeId,
+                  );
+                  return ChoiceChip(
+                    label: Text(type.typeName),
+                    selected: selected,
+                    onSelected: (_) => _toggleVegNonVegType(type.typeId),
+                  );
                 }).toList(),
               ),
             ],
@@ -217,12 +252,17 @@ class _MessDetailScreenState extends ConsumerState<MessDetailScreen> {
               Wrap(
                 spacing: 10,
                 children: mess.packageTypes.map((pkg) {
+                  debugPrint(
+                    '[PKG] id=${pkg.packageTypeId} type=${pkg.packageTypeId.runtimeType} name=${pkg.packageName}',
+                  );
                   final selected = _selectedPackageTypeId == pkg.packageTypeId;
                   return ChoiceChip(
                     label: Text(pkg.packageName),
                     selected: selected,
-                    onSelected: (_) =>
-                        _resetSelectionForPackageChange(pkg.packageTypeId),
+                    onSelected: (_) {
+                      debugPrint('[PKG] tapped id=${pkg.packageTypeId}');
+                      _resetSelectionForPackageChange(pkg.packageTypeId);
+                    },
                   );
                 }).toList(),
               ),
@@ -267,6 +307,14 @@ class _MessDetailScreenState extends ConsumerState<MessDetailScreen> {
     final eligibleFoods = widget.mess.foodServices
         .where((f) => eligibleFoodTypeIds.contains(f.foodTypeId))
         .toList();
+    debugPrint(
+      '[VEG] chips = ${widget.mess.foodVegNonVegTypes.map((t) => '${t.typeId}:${t.typeName}').toList()}',
+    );
+    debugPrint('[VEG] selected = $_selectedVegNonVegTypeIds');
+    debugPrint(
+      '[FOOD] services = ${widget.mess.foodServices.map((f) => '${f.foodTypeId}:${f.foodTypeName}').toList()}',
+    );
+    debugPrint('[FOOD] eligible ids = $eligibleFoodTypeIds');
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -314,13 +362,29 @@ class _MessDetailScreenState extends ConsumerState<MessDetailScreen> {
   }
 
   Widget _buildFlexibleForm(TextTheme textTheme) {
+    debugPrint('[FLEX] building form');
+    debugPrint('[FLEX] raw config = ${widget.mess.flexiblePackagesConfig}');
+    debugPrint('[FLEX] config count = ${_flexibleConfigs.length}');
+
     final eligibleFoodTypeIds = _flexibleConfigs
         .map((c) => c.foodTypeId)
         .toSet();
+    debugPrint(
+      '[VEG] chips = ${widget.mess.foodVegNonVegTypes.map((t) => '${t.typeId}:${t.typeName}').toList()}',
+    );
+    debugPrint('[VEG] selected = $_selectedVegNonVegTypeIds');
+    debugPrint(
+      '[FOOD] services = ${widget.mess.foodServices.map((f) => '${f.foodTypeId}:${f.foodTypeName}').toList()}',
+    );
+    debugPrint('[FOOD] eligible ids = $eligibleFoodTypeIds');
+    debugPrint('[FLEX] eligible ids = $eligibleFoodTypeIds');
+    debugPrint(
+      '[FLEX] foodServices = ${widget.mess.foodServices.map((f) => '${f.foodTypeId}:${f.foodTypeName}').toList()}',
+    );
     final eligibleFoods = widget.mess.foodServices
         .where((f) => eligibleFoodTypeIds.contains(f.foodTypeId))
         .toList();
-
+    debugPrint('[FLEX] eligible foods = ${eligibleFoods.length}');
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

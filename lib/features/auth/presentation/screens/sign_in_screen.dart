@@ -226,21 +226,21 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                   context,
                 ).pushReplacementNamed(RouteConstants.signUp),
               ),
-              const SizedBox(height: 24),
-              Text(
-                'Demo accounts',
-                style: Theme.of(
-                  context,
-                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
-              ),
-              const SizedBox(height: 10),
-              for (final profile in DemoLoginProfile.profiles) ...[
-                DemoLoginCard(
-                  profile: profile,
-                  onTap: () => _fillDemoAccount(profile),
-                ),
-                const SizedBox(height: 10),
-              ],
+              // const SizedBox(height: 24),
+              // Text(
+              //   'Demo accounts',
+              //   style: Theme.of(
+              //     context,
+              //   ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+              // ),
+              // const SizedBox(height: 10),
+              // for (final profile in DemoLoginProfile.profiles) ...[
+              //   DemoLoginCard(
+              //     profile: profile,
+              //     onTap: () => _fillDemoAccount(profile),
+              //   ),
+              //   const SizedBox(height: 10),
+              // ],
             ],
           ),
         ),
