@@ -1,6 +1,7 @@
 class RouteConstants {
   const RouteConstants._();
 
+  static const startup = '/startup';
   static const welcome = '/';
   static const signIn = '/sign-in';
   static const signUp = '/sign-up';

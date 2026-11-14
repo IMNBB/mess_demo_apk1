@@ -3,6 +3,7 @@ import 'package:mess_demo_apk1/core/constants/route_constants.dart';
 import 'package:mess_demo_apk1/features/add_mess/presentation/screens/add_mess_form_screen.dart';
 import 'package:mess_demo_apk1/features/add_mess/presentation/screens/add_mess_start_screen.dart';
 import 'package:mess_demo_apk1/features/auth/presentation/screens/sign_in_screen.dart';
+import 'package:mess_demo_apk1/features/auth/presentation/screens/startup_screen.dart';
 import 'package:mess_demo_apk1/features/auth/presentation/screens/sign_up_screen.dart';
 import 'package:mess_demo_apk1/features/business_choice/presentation/screens/business_choice_screen.dart';
 import 'package:mess_demo_apk1/features/customer_form/presentation/screens/customer_form_screen.dart';
@@ -23,8 +24,13 @@ class AppRouter {
         : 0;
 
     final Widget screen = switch (settings.name) {
+      RouteConstants.startup => const StartupScreen(),
       RouteConstants.welcome => const WelcomeScreen(),
-      RouteConstants.signIn => const SignInScreen(),
+      RouteConstants.signIn => SignInScreen(
+        notice: settings.arguments is String
+            ? settings.arguments! as String
+            : null,
+      ),
       RouteConstants.signUp => const SignUpScreen(),
       RouteConstants.businessChoice => const BusinessChoiceScreen(),
       RouteConstants.addMessStart => const AddMessStartScreen(),

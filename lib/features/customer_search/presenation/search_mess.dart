@@ -108,6 +108,7 @@ class _JoinMessStartScreenState extends ConsumerState<JoinMessStartScreen> {
     return PopScope(
       canPop: false,
       child: AppScaffold(
+        showSignOut: true,
         child: Padding(
           padding: const EdgeInsets.only(top: 32),
           child: Column(

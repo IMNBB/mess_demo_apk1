@@ -37,15 +37,25 @@ class AppLocalizations {
       'auth.goToSignUp': 'Create account',
       'auth.goToSignIn': 'Sign in',
       'auth.signOut': 'Sign out',
+      'auth.serverUnreachable':
+          'Cannot reach the server. Check your connection and try again.',
+      'auth.sessionExpired': 'Your session expired. Please sign in again.',
+      'auth.signedOut': 'You have been signed out.',
+      'auth.emailExists': 'An account with this email already exists.',
+      'auth.adminNotSupported': 'Admin accounts cannot be used in this app.',
       'validation.firstNameRequired': 'Please enter your first name.',
       'validation.lastNameRequired': 'Please enter your last name.',
       'validation.nameInvalid': 'Name can use letters and spaces only.',
       'validation.nameShort': 'Name must be at least 2 letters.',
+      'validation.accountNameInvalid':
+          'Use letters, spaces, hyphens, apostrophes and dots only, starting with a letter.',
+      'validation.accountNameLong': 'Name can be at most 100 characters.',
       'validation.emailRequired': 'Please enter your email address.',
       'validation.emailInvalid': 'Please enter a valid email address.',
       'validation.passwordRequired': 'Please enter your password.',
-      'validation.passwordShort': 'Password must be at least 8 characters.',
-      'validation.passwordWeak': 'Password must include letters and numbers.',
+      'validation.passwordShort': 'Password must be 8 to 20 characters.',
+      'validation.passwordWeak':
+          'Password needs a letter, a number, an uppercase letter and a special character (like ! @ #).',
       'business.title': 'What do you want to do?',
       'business.subtitle':
           'Choose one option. You can change or add more later.',
@@ -57,6 +67,7 @@ class AppLocalizations {
           'For owners who want to register and manage a mess.',
       'common.continue': 'Continue',
       'common.back': 'Back',
+      'common.retry': 'Try again',
       'addMess.title': 'Add a mess',
       'addMess.subtitle':
           'We will collect mess details, timings, packages, and owner information in this flow.',
@@ -212,15 +223,26 @@ class AppLocalizations {
       'auth.goToSignUp': 'खाता बनाएं',
       'auth.goToSignIn': 'साइन इन',
       'auth.signOut': 'साइन आउट',
+      'auth.serverUnreachable':
+          'सर्वर से संपर्क नहीं हो पा रहा। अपना कनेक्शन जांचें और फिर कोशिश करें।',
+      'auth.sessionExpired':
+          'आपका सेशन समाप्त हो गया है। कृपया फिर से साइन इन करें।',
+      'auth.signedOut': 'आप साइन आउट हो गए हैं।',
+      'auth.emailExists': 'इस ईमेल से खाता पहले से मौजूद है।',
+      'auth.adminNotSupported': 'एडमिन खाते इस ऐप में उपयोग नहीं किए जा सकते।',
       'validation.firstNameRequired': 'कृपया पहला नाम दर्ज करें।',
       'validation.lastNameRequired': 'कृपया अंतिम नाम दर्ज करें।',
       'validation.nameInvalid': 'नाम में केवल अक्षर और खाली जगह हो सकती है।',
       'validation.nameShort': 'नाम कम से कम 2 अक्षरों का होना चाहिए।',
+      'validation.accountNameInvalid':
+          'नाम में केवल अक्षर, खाली जगह, हाइफ़न, एपॉस्ट्रॉफ़ी और बिंदु हो सकते हैं, और नाम अक्षर से शुरू होना चाहिए।',
+      'validation.accountNameLong': 'नाम अधिकतम 100 अक्षरों का हो सकता है।',
       'validation.emailRequired': 'कृपया ईमेल पता दर्ज करें।',
       'validation.emailInvalid': 'कृपया सही ईमेल पता दर्ज करें।',
       'validation.passwordRequired': 'कृपया पासवर्ड दर्ज करें।',
-      'validation.passwordShort': 'पासवर्ड कम से कम 8 अक्षरों का होना चाहिए।',
-      'validation.passwordWeak': 'पासवर्ड में अक्षर और अंक दोनों होने चाहिए।',
+      'validation.passwordShort': 'पासवर्ड 8 से 20 अक्षरों का होना चाहिए।',
+      'validation.passwordWeak':
+          'पासवर्ड में अक्षर, अंक, एक बड़ा अक्षर (अंग्रेज़ी) और एक विशेष चिह्न (जैसे ! @ #) होना चाहिए।',
       'business.title': 'आप क्या करना चाहते हैं?',
       'business.subtitle':
           'एक विकल्प चुनें। बाद में आप और चीजें जोड़ सकते हैं।',
@@ -232,6 +254,7 @@ class AppLocalizations {
           'मालिकों के लिए जो अपना मेस पंजीकृत और प्रबंधित करना चाहते हैं।',
       'common.continue': 'आगे बढ़ें',
       'common.back': 'वापस',
+      'common.retry': 'फिर कोशिश करें',
       'addMess.title': 'मेस जोड़ें',
       'addMess.subtitle':
           'इस प्रक्रिया में मेस की जानकारी, समय, पैकेज और मालिक की जानकारी ली जाएगी।',
@@ -385,15 +408,25 @@ class AppLocalizations {
       'auth.goToSignUp': 'खाते तयार करा',
       'auth.goToSignIn': 'साइन इन',
       'auth.signOut': 'साइन आउट',
+      'auth.serverUnreachable':
+          'सर्व्हरशी संपर्क होत नाही. कनेक्शन तपासा आणि पुन्हा प्रयत्न करा.',
+      'auth.sessionExpired': 'तुमचे सेशन संपले आहे. कृपया पुन्हा साइन इन करा.',
+      'auth.signedOut': 'तुम्ही साइन आउट झालात.',
+      'auth.emailExists': 'या ईमेलने खाते आधीच अस्तित्वात आहे.',
+      'auth.adminNotSupported': 'अ‍ॅडमिन खाती या अ‍ॅपमध्ये वापरता येत नाहीत.',
       'validation.firstNameRequired': 'कृपया पहिले नाव भरा.',
       'validation.lastNameRequired': 'कृपया आडनाव भरा.',
       'validation.nameInvalid': 'नावात फक्त अक्षरे आणि मोकळी जागा वापरा.',
       'validation.nameShort': 'नाव किमान 2 अक्षरांचे असावे.',
+      'validation.accountNameInvalid':
+          'नावात फक्त अक्षरे, मोकळी जागा, हायफन, अपॉस्ट्रॉफी आणि बिंदू वापरता येतात, आणि नाव अक्षराने सुरू व्हावे.',
+      'validation.accountNameLong': 'नाव जास्तीत जास्त 100 अक्षरांचे असावे.',
       'validation.emailRequired': 'कृपया ईमेल पत्ता भरा.',
       'validation.emailInvalid': 'कृपया योग्य ईमेल पत्ता भरा.',
       'validation.passwordRequired': 'कृपया पासवर्ड भरा.',
-      'validation.passwordShort': 'पासवर्ड किमान 8 अक्षरांचा असावा.',
-      'validation.passwordWeak': 'पासवर्डमध्ये अक्षरे आणि अंक दोन्ही असावेत.',
+      'validation.passwordShort': 'पासवर्ड 8 ते 20 अक्षरांचा असावा.',
+      'validation.passwordWeak':
+          'पासवर्डमध्ये अक्षर, अंक, एक मोठे अक्षर (इंग्रजी) आणि एक विशेष चिन्ह (उदा. ! @ #) असावे.',
       'business.title': 'तुम्हाला काय करायचे आहे?',
       'business.subtitle': 'एक पर्याय निवडा. नंतर तुम्ही अजून जोडू शकता.',
       'business.joinTitle': 'मेसमध्ये सामील व्हा',
@@ -404,6 +437,7 @@ class AppLocalizations {
           'स्वतःचा मेस नोंदणी आणि व्यवस्थापित करू इच्छिणाऱ्या मालकांसाठी.',
       'common.continue': 'पुढे जा',
       'common.back': 'मागे',
+      'common.retry': 'पुन्हा प्रयत्न करा',
       'addMess.title': 'मेस जोडा',
       'addMess.subtitle':
           'या प्रक्रियेत मेसची माहिती, वेळा, पॅकेज आणि मालकाची माहिती घेतली जाईल.',

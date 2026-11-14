@@ -15,6 +15,7 @@ class MessReviewScreen extends StatelessWidget {
     );
 
     return AppScaffold(
+      showSignOut: true,
       child: Padding(
         padding: const EdgeInsets.only(top: 44),
         child: Column(

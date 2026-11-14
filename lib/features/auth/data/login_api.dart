@@ -1,7 +1,7 @@
 import 'dart:convert';
 
-import 'package:http/http.dart' as http;
-import 'package:mess_demo_apk1/core/network/api_config.dart';
+import 'package:mess_demo_apk1/core/network/api_client.dart';
+import 'package:mess_demo_apk1/core/network/api_error.dart';
 import 'package:mess_demo_apk1/features/auth/data/login_form_request.dart';
 import 'package:mess_demo_apk1/features/auth/data/login_form_response.dart';
 
@@ -9,24 +9,21 @@ class AuthApiService {
   const AuthApiService();
 
   Future<LoginResponse> login(LoginRequest request) async {
-    final response = await http.post(
-      ApiConfig.uri('/auth/login'),
-      headers: {'Content-Type': 'application/json'},
-      body: jsonEncode(request.toJson()),
+    final response = await ApiClient.instance.post(
+      '/auth/login',
+      body: request.toJson(),
+      authenticated: false,
     );
 
-    print('STATUS: ${response.statusCode}');
-    print('BODY: ${response.body}');
-
     if (response.statusCode == 200) {
-      final decoded = jsonDecode(response.body) as Map<String, dynamic>;
-      return LoginResponse.fromJson(decoded);
+      final decoded = jsonDecode(utf8.decode(response.bodyBytes));
+      return LoginResponse.fromJson(decoded as Map<String, dynamic>);
     }
 
-    if (response.statusCode == 401) {
-      throw Exception('Invalid email or password.');
-    }
-
-    throw Exception('Could not sign in. Please try again.');
+    // 401 wrong email/password, 403 locked (the message says how long), 422 invalid input.
+    throw ApiException.fromResponse(
+      response,
+      fallback: 'Could not sign in. Please try again.',
+    );
   }
 }

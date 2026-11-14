@@ -1,6 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- The app talks to the Messwala backend over the network (also needed in release builds). -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="mess_demo_apk1"
+        android:allowBackup="false"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

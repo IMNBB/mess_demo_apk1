@@ -29,6 +29,7 @@ class OwnerDashboardScreen extends ConsumerWidget {
       // =========================
       loading: () {
         return const AppScaffold(
+          showSignOut: true,
           child: Center(child: CircularProgressIndicator()),
         );
       },
@@ -38,6 +39,7 @@ class OwnerDashboardScreen extends ConsumerWidget {
       // =========================
       error: (error, stackTrace) {
         return AppScaffold(
+          showSignOut: true,
           child: Center(
             child: Padding(
               padding: const EdgeInsets.all(20),
@@ -52,6 +54,7 @@ class OwnerDashboardScreen extends ConsumerWidget {
       // =========================
       data: (mess) {
         return AppScaffold(
+          showSignOut: true,
           child: Padding(
             padding: const EdgeInsets.only(top: 20),
             child: Column(

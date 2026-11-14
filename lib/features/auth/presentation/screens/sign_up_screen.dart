@@ -3,11 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mess_demo_apk1/core/constants/route_constants.dart';
 import 'package:mess_demo_apk1/core/localization/app_localizations.dart';
 import 'package:mess_demo_apk1/core/localization/localization_controller.dart';
+import 'package:mess_demo_apk1/core/network/api_error.dart';
+import 'package:mess_demo_apk1/core/network/api_error_text.dart';
 import 'package:mess_demo_apk1/core/utils/validators.dart';
 import 'package:mess_demo_apk1/core/widgets/buttons/primary_button.dart';
 import 'package:mess_demo_apk1/core/widgets/fields/app_text_field.dart';
 import 'package:mess_demo_apk1/core/widgets/fields/password_field.dart';
 import 'package:mess_demo_apk1/core/widgets/layout/app_scaffold.dart';
+import 'package:mess_demo_apk1/features/auth/data/auth_flow.dart';
 import 'package:mess_demo_apk1/features/auth/data/signup_api.dart';
 import 'package:mess_demo_apk1/features/auth/data/signup_form_request.dart';
 import 'package:mess_demo_apk1/features/auth/presentation/widgets/account_type_card.dart';
@@ -33,6 +36,11 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
   bool _isSubmitting = false;
   String? _signUpError;
 
+  /// First server message per field (from a 422), shown under that field.
+  Map<String, String> _serverFieldErrors = {};
+
+  static const _formFields = {'first_name', 'last_name', 'email', 'password'};
+
   @override
   void dispose() {
     _firstNameController.dispose();
@@ -43,10 +51,13 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
   }
 
   Future<void> _submit() async {
+    // Old server messages must not block a new attempt.
+    setState(() => _serverFieldErrors = {});
     if (!(_formKey.currentState?.validate() ?? false)) {
       return;
     }
 
+    final localizations = AppLocalizations(ref.read(selectedLanguageProvider));
     final request = SignUpRequest(
       email: _emailController.text.trim(),
       password: _passwordController.text,
@@ -55,28 +66,64 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
       accountType: _accountType == _AccountType.owner ? 'owner' : 'customer',
     );
 
+    setState(() {
+      _isSubmitting = true;
+      _signUpError = null;
+    });
+
     try {
-      setState(() {
-        _isSubmitting = true;
-        _signUpError = null;
-      });
-
-      await const SignUpApiService().signUp(request);
-
+      final response = await const SignUpApiService().signUp(request);
+      final destination = await AuthFlow.completeSignIn(response);
       if (!mounted) return;
-      Navigator.of(
-        context,
-      ).pushNamedAndRemoveUntil(RouteConstants.signIn, (route) => false);
+
+      if (destination == null) {
+        setState(() {
+          _signUpError = localizations.text('auth.adminNotSupported');
+        });
+        return;
+      }
+
+      Navigator.of(context).pushNamedAndRemoveUntil(
+        destination.routeName,
+        (route) => false,
+        arguments: destination.arguments,
+      );
     } catch (error) {
       if (!mounted) return;
-      setState(() {
-        _signUpError = error.toString().replaceFirst('Exception: ', '');
-      });
+      _showSignUpError(error, localizations);
     } finally {
       if (mounted) {
         setState(() => _isSubmitting = false);
       }
     }
+  }
+
+  void _showSignUpError(Object error, AppLocalizations localizations) {
+    if (error is ApiException && error.statusCode == 409) {
+      setState(() {
+        _serverFieldErrors = {'email': localizations.text('auth.emailExists')};
+      });
+      _formKey.currentState?.validate();
+      return;
+    }
+
+    if (error is ApiException &&
+        error.statusCode == 422 &&
+        error.fieldErrors.keys.any(_formFields.contains)) {
+      // Show each server message under the field it belongs to.
+      setState(() {
+        _serverFieldErrors = {
+          for (final entry in error.fieldErrors.entries)
+            if (_formFields.contains(entry.key)) entry.key: entry.value,
+        };
+      });
+      _formKey.currentState?.validate();
+      return;
+    }
+
+    setState(() {
+      _signUpError = apiErrorText(error, localizations);
+    });
   }
 
   @override
@@ -127,14 +174,18 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
                 label: localizations.text('auth.firstName'),
                 textInputAction: TextInputAction.next,
                 autofillHints: const [AutofillHints.givenName],
-                validator: (value) => Validators.name(
-                  value: value,
-                  requiredMessage: localizations.text(
-                    'validation.firstNameRequired',
-                  ),
-                  invalidMessage: localizations.text('validation.nameInvalid'),
-                  shortMessage: localizations.text('validation.nameShort'),
-                ),
+                validator: (value) =>
+                    Validators.accountName(
+                      value: value,
+                      requiredMessage: localizations.text(
+                        'validation.firstNameRequired',
+                      ),
+                      invalidMessage: localizations.text(
+                        'validation.accountNameInvalid',
+                      ),
+                      longMessage: localizations.text('validation.accountNameLong'),
+                    ) ??
+                    _serverFieldErrors['first_name'],
               ),
               const SizedBox(height: 16),
               AppTextField(
@@ -142,14 +193,18 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
                 label: localizations.text('auth.lastName'),
                 textInputAction: TextInputAction.next,
                 autofillHints: const [AutofillHints.familyName],
-                validator: (value) => Validators.name(
-                  value: value,
-                  requiredMessage: localizations.text(
-                    'validation.lastNameRequired',
-                  ),
-                  invalidMessage: localizations.text('validation.nameInvalid'),
-                  shortMessage: localizations.text('validation.nameShort'),
-                ),
+                validator: (value) =>
+                    Validators.accountName(
+                      value: value,
+                      requiredMessage: localizations.text(
+                        'validation.lastNameRequired',
+                      ),
+                      invalidMessage: localizations.text(
+                        'validation.accountNameInvalid',
+                      ),
+                      longMessage: localizations.text('validation.accountNameLong'),
+                    ) ??
+                    _serverFieldErrors['last_name'],
               ),
               const SizedBox(height: 16),
               AppTextField(
@@ -158,26 +213,36 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
                 keyboardType: TextInputType.emailAddress,
                 textInputAction: TextInputAction.next,
                 autofillHints: const [AutofillHints.email],
-                validator: (value) => Validators.email(
-                  value: value,
-                  requiredMessage: localizations.text(
-                    'validation.emailRequired',
-                  ),
-                  invalidMessage: localizations.text('validation.emailInvalid'),
-                ),
+                validator: (value) =>
+                    Validators.email(
+                      value: value,
+                      requiredMessage: localizations.text(
+                        'validation.emailRequired',
+                      ),
+                      invalidMessage: localizations.text(
+                        'validation.emailInvalid',
+                      ),
+                    ) ??
+                    _serverFieldErrors['email'],
               ),
               const SizedBox(height: 16),
               PasswordField(
                 controller: _passwordController,
                 label: localizations.text('auth.password'),
-                validator: (value) => Validators.password(
-                  value: value,
-                  requiredMessage: localizations.text(
-                    'validation.passwordRequired',
-                  ),
-                  shortMessage: localizations.text('validation.passwordShort'),
-                  weakMessage: localizations.text('validation.passwordWeak'),
-                ),
+                validator: (value) =>
+                    Validators.password(
+                      value: value,
+                      requiredMessage: localizations.text(
+                        'validation.passwordRequired',
+                      ),
+                      shortMessage: localizations.text(
+                        'validation.passwordShort',
+                      ),
+                      weakMessage: localizations.text(
+                        'validation.passwordWeak',
+                      ),
+                    ) ??
+                    _serverFieldErrors['password'],
               ),
               const SizedBox(height: 28),
               PrimaryButton(

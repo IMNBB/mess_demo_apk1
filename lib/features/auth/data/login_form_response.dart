@@ -33,6 +33,7 @@ class LoginUser {
     required this.firstName,
     required this.lastName,
     required this.role,
+    this.accountType = 'customer',
   });
 
   final int userId;
@@ -40,6 +41,7 @@ class LoginUser {
   final String firstName;
   final String lastName;
   final String role;
+  final String accountType;
 
   factory LoginUser.fromJson(Map<String, dynamic> json) {
     return LoginUser(
@@ -48,6 +50,7 @@ class LoginUser {
       firstName: json['first_name'] as String,
       lastName: json['last_name'] as String,
       role: json['role'] as String,
+      accountType: json['account_type'] as String? ?? 'customer',
     );
   }
 }
@@ -79,7 +82,7 @@ class StartupFlags {
     return StartupFlags(
       customerFormCompleted: json['customer_form_completed'] as bool? ?? false,
       hasOwnerDraft: json['has_owner_draft'] as bool? ?? false,
-      ownerDraftId: json['owner_draft_id'] as int?,
+      ownerDraftId: json['mess_draft_id'] as int?,
       ownerDraftStep: json['owner_draft_step'] as String?,
       hasMess: json['has_mess'] as bool? ?? false,
       messId: json['mess_id'] as int?,

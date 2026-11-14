@@ -69,6 +69,7 @@ class _AddMessFormScreenState extends ConsumerState<AddMessFormScreen> {
     return PopScope(
       canPop: false,
       child: AppScaffold(
+        showSignOut: true,
         child: Padding(
           padding: const EdgeInsets.only(top: 40),
           child: Column(

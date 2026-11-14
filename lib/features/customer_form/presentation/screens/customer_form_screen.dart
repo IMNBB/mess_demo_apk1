@@ -148,6 +148,7 @@ class _CustomerFormScreenState extends ConsumerState<CustomerFormScreen> {
     return PopScope(
       canPop: false,
       child: AppScaffold(
+        showSignOut: true,
         child: Padding(
           padding: const EdgeInsets.only(top: 36),
           child: Form(

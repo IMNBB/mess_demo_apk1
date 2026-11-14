@@ -27,6 +27,7 @@ class CustomerDashboardScreen extends StatelessWidget {
         0;
 
     return AppScaffold(
+      showSignOut: true,
       child: Padding(
         padding: const EdgeInsets.only(top: 44),
         child: Column(
