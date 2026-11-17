@@ -1,9 +1,8 @@
-//here he will see the details pf tje mess he wants to request to jpin
-
-//here we will show him the two options if monthly presesnt then show monthly, flexinble is there then how fexible and if noth then sho both
 import 'package:flutter/material.dart';
-import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mess_demo_apk1/core/masters/masters.dart';
+import 'package:mess_demo_apk1/core/network/api_error.dart';
+import 'package:mess_demo_apk1/core/theme/app_colors.dart';
 import 'package:mess_demo_apk1/features/customer_search/data/flexible_package.dart';
 import 'package:mess_demo_apk1/features/customer_search/data/messOut.dart';
 import 'package:mess_demo_apk1/features/customer_search/data/monthly_package.dart';
@@ -12,8 +11,10 @@ import 'package:mess_demo_apk1/features/joining_request_mess.dart/flexible_joini
 import 'package:mess_demo_apk1/features/joining_request_mess.dart/flexible_joining_request.dart/data/flexible_package_request.dart';
 import 'package:mess_demo_apk1/features/joining_request_mess.dart/monthly_joining_request.dart/data/monthly_package_api.dart';
 import 'package:mess_demo_apk1/features/joining_request_mess.dart/monthly_joining_request.dart/data/monthly_package_request.dart';
-import 'package:mess_demo_apk1/features/joining_request_mess.dart/monthly_joining_request.dart/data/monthly_package_response.dart';
 
+/// Request details page: pick the meals, the package, the service and Veg/Non-Veg.
+/// Every selected meal becomes its own request; service and Veg/Non-Veg are mess-wide
+/// choices shared by all of them.
 class MessDetailScreen extends ConsumerStatefulWidget {
   const MessDetailScreen({super.key, required this.mess});
   final MessOut mess;
@@ -23,9 +24,10 @@ class MessDetailScreen extends ConsumerStatefulWidget {
 }
 
 class _MessDetailScreenState extends ConsumerState<MessDetailScreen> {
-  int?
-  _selectedPackageTypeId; // 1 = monthly, 2 = flexible — from mess.packageTypes
+  int? _selectedPackageTypeId; // an id from mess.packageTypes
+  Masters? _masters; // package ids of Monthly / Flexible come from GET /masters
   final Set<int> _selectedVegNonVegTypeIds = {};
+  int? _selectedServiceOfferedId; // single choice, from the services this mess offers
   final Set<int> _selectedFoodTypeIds = {};
   final _daysController = TextEditingController();
   final _coinsController = TextEditingController();
@@ -40,6 +42,13 @@ class _MessDetailScreenState extends ConsumerState<MessDetailScreen> {
         widget.mess.foodVegNonVegTypes.first.typeId,
       );
     }
+    if (widget.mess.foodServiceTypes.isNotEmpty) {
+      _selectedServiceOfferedId =
+          widget.mess.foodServiceTypes.first.foodServiceTypeId;
+    }
+    if (widget.mess.packageTypes.length == 1) {
+      _selectedPackageTypeId = widget.mess.packageTypes.first.packageTypeId;
+    }
   }
 
   @override
@@ -49,14 +58,29 @@ class _MessDetailScreenState extends ConsumerState<MessDetailScreen> {
     super.dispose();
   }
 
-  bool get _isMonthly => _selectedPackageTypeId == 1;
-  bool get _isFlexible => _selectedPackageTypeId == 2;
+  bool _isPackage(int? masterId) =>
+      masterId != null && _selectedPackageTypeId == masterId;
+
+  bool get _isMonthly => _isPackage(_masters?.monthlyPackageId);
+  bool get _isFlexible => _isPackage(_masters?.flexiblePackageId);
 
   List<MonthlyPackage> get _monthlyConfigs =>
       widget.mess.monthlyPackagesConfig ?? [];
 
   List<FlexiblePackageConfigOut> get _flexibleConfigs =>
       widget.mess.flexiblePackagesConfig ?? [];
+
+  /// Whether the mess has a config for this meal under the chosen package.
+  /// Before a package is chosen every meal can be tapped.
+  bool _mealAvailable(int foodTypeId) {
+    if (_isMonthly) {
+      return _monthlyConfigs.any((c) => c.foodTypeId == foodTypeId);
+    }
+    if (_isFlexible) {
+      return _flexibleConfigs.any((c) => c.foodTypeId == foodTypeId);
+    }
+    return true;
+  }
 
   int get _monthlyTotalCoins {
     int total = 0;
@@ -67,30 +91,39 @@ class _MessDetailScreenState extends ConsumerState<MessDetailScreen> {
     return total;
   }
 
-  void _resetSelectionForPackageChange(int packageTypeId) {
+  String _packageName(int? packageTypeId) {
+    for (final pkg in widget.mess.packageTypes) {
+      if (pkg.packageTypeId == packageTypeId) return pkg.packageName;
+    }
+    return '';
+  }
+
+  void _selectPackage(int packageTypeId) {
     setState(() {
       _selectedPackageTypeId = packageTypeId;
-      _selectedFoodTypeIds.clear();
       _daysController.clear();
       _coinsController.clear();
+      // A meal the mess has no package for is not available any more.
+      _selectedFoodTypeIds.removeWhere((id) => !_mealAvailable(id));
       _submitError = null;
     });
   }
 
-  // void _selectVegNonVegType(int typeId) {
-  //   setState(() {
-  //     _selectedVegNonVegTypeIds = typeId;
-  //     _selectedFoodTypeIds.clear();
-  //     _submitError = null;
-  //   });
-  // }
-  void _toggleVegNonVegType(int typeId) {
+  void _toggleMeal(int foodTypeId) {
     setState(() {
-      if (_selectedVegNonVegTypeIds.contains(typeId)) {
-        _selectedVegNonVegTypeIds.remove(typeId);
-      } else {
-        _selectedVegNonVegTypeIds.add(typeId);
+      if (!_selectedFoodTypeIds.remove(foodTypeId)) {
+        _selectedFoodTypeIds.add(foodTypeId);
       }
+      _submitError = null;
+    });
+  }
+
+  void _selectVegNonVegType(int typeId) {
+    setState(() {
+      // Single choice: selecting one deselects the other.
+      _selectedVegNonVegTypeIds
+        ..clear()
+        ..add(typeId);
       _submitError = null;
     });
   }
@@ -98,89 +131,293 @@ class _MessDetailScreenState extends ConsumerState<MessDetailScreen> {
   Future<void> _submit() async {
     setState(() => _submitError = null);
 
+    if (_selectedFoodTypeIds.isEmpty) {
+      setState(() => _submitError = 'Select at least one meal.');
+      return;
+    }
+    if (_selectedPackageTypeId == null) {
+      setState(() => _submitError = 'Select a package type.');
+      return;
+    }
     if (_selectedVegNonVegTypeIds.isEmpty) {
       setState(() => _submitError = 'Select Veg or Non-Veg.');
       return;
     }
-    if (_selectedFoodTypeIds.isEmpty) {
-      setState(() => _submitError = 'Select at least one food type.');
+
+    final serviceTypeId = _selectedVegNonVegTypeIds.first; // veg / non-veg id
+    final serviceOfferedId = _selectedServiceOfferedId;
+    if (serviceOfferedId == null) {
+      setState(() => _submitError = 'This mess has no service to choose from.');
       return;
     }
+    if (!_isMonthly && !_isFlexible) {
+      setState(() => _submitError = 'This package type is not supported.');
+      return;
+    }
+    final packageTypeId = _selectedPackageTypeId!;
+    final foodTypeIds = _selectedFoodTypeIds.toList()..sort();
 
-    final serviceTypeIds = _selectedVegNonVegTypeIds.toList(); // veg / non-veg
-    const serviceOfferedIds = <int>[1]; // still a placeholder
-    final packageTypeIds = _selectedPackageTypeId!;
-    final foodTypeIds = _selectedFoodTypeIds.toList();
+    int? days;
+    int? coins;
+    if (!_isMonthly) {
+      days = int.tryParse(_daysController.text.trim());
+      coins = int.tryParse(_coinsController.text.trim());
+
+      if (days == null || days < 1 || days > 30) {
+        setState(() => _submitError = 'Days must be between 1 and 30.');
+        return;
+      }
+      if (coins == null || coins < 1 || coins > 15) {
+        setState(() => _submitError = 'Coins must be between 1 and 15.');
+        return;
+      }
+    }
 
     setState(() => _submitting = true);
 
-    try {
-      if (_isMonthly) {
-        final request = MonthlyPackageRequest(
-          foodTypeId: foodTypeIds,
-          serviceTypeId: serviceTypeIds,
-          serviceOfferedId: serviceOfferedIds,
-          packageTypeId: packageTypeIds,
-        );
-        final response = await const MonthlyPackageRequestApiService()
-            .createRequest(widget.mess.messId, request);
-        if (!mounted) return;
-        _showSuccess(response);
-      } else {
-        final days = int.tryParse(_daysController.text.trim());
-        final coins = int.tryParse(_coinsController.text.trim());
-
-        if (days == null || days < 1 || days > 30) {
-          setState(() => _submitError = 'Days must be between 1 and 30.');
-          return;
+    // One request per meal (food type), sent one after the other. A failure of one meal
+    // does not stop the others; every meal reports its own result.
+    final sent = <int>[];
+    final failed = <int, String>{};
+    for (final foodTypeId in foodTypeIds) {
+      try {
+        if (_isMonthly) {
+          await const MonthlyPackageRequestApiService().createRequest(
+            widget.mess.messId,
+            MonthlyPackageRequest(
+              foodTypeId: foodTypeId,
+              serviceTypeId: serviceTypeId,
+              serviceOfferedId: serviceOfferedId,
+              packageTypeId: packageTypeId,
+            ),
+          );
+        } else {
+          await const FlexiblePackageRequestApiService().createRequest(
+            widget.mess.messId,
+            FlexiblePackageRequest(
+              foodTypeId: foodTypeId,
+              serviceTypeId: serviceTypeId,
+              serviceOfferedId: serviceOfferedId,
+              packageTypeId: packageTypeId,
+              noOfDaysRequested: days!,
+              noOfCoinsRequested: coins!,
+            ),
+          );
         }
-        if (coins == null || coins < 1 || coins > 15) {
-          setState(() => _submitError = 'Coins must be between 1 and 15.');
-          return;
-        }
-
-        final request = FlexiblePackageRequest(
-          foodTypeId: foodTypeIds,
-          serviceTypeId: serviceTypeIds,
-          serviceOfferedId: serviceOfferedIds,
-          packageTypeId: packageTypeIds,
-          noOfDaysRequested: days,
-          noOfCoinsRequested: coins,
-        );
-        final response = await const FlexiblePackageRequestApiService()
-            .createRequest(widget.mess.messId, request);
-        if (!mounted) return;
-        _showSuccess(response);
+        sent.add(foodTypeId);
+      } on SessionExpiredException {
+        // The session ended: the app goes back to sign-in, nothing more to send.
+        if (mounted) setState(() => _submitting = false);
+        return;
+      } catch (e) {
+        failed[foodTypeId] = e.toString().replaceFirst('Exception: ', '');
       }
-    } catch (e) {
-      setState(
-        () => _submitError = e.toString().replaceFirst('Exception: ', ''),
-      );
-    } finally {
-      if (mounted) setState(() => _submitting = false);
     }
+
+    if (!mounted) return;
+    setState(() {
+      _submitting = false;
+      _selectedFoodTypeIds.removeAll(sent); // a retry only sends the failed meals
+    });
+    _showResult(sent: sent, failed: failed);
   }
 
-  void _showSuccess(PackageRequestResponse response) {
+  String _mealName(int foodTypeId) {
+    for (final food in widget.mess.foodServices) {
+      if (food.foodTypeId == foodTypeId) return food.foodTypeName;
+    }
+    return 'Meal $foodTypeId';
+  }
+
+  void _showResult({
+    required List<int> sent,
+    required Map<int, String> failed,
+  }) {
+    final lines = <String>[
+      for (final id in sent) '${_mealName(id)}: request sent',
+      for (final entry in failed.entries)
+        '${_mealName(entry.key)}: ${entry.value}',
+    ];
+    final allSent = failed.isEmpty;
+
     showDialog(
       context: context,
-      builder: (_) => AlertDialog(
-        title: const Text('Request submitted'),
-        content: Text(
-          'Status: ${response.status}\n'
-          'Valid till: ${response.requestValidTill}',
+      builder: (dialogContext) => AlertDialog(
+        title: Text(
+          allSent
+              ? 'Request submitted'
+              : sent.isEmpty
+              ? 'Request failed'
+              : 'Some requests failed',
         ),
+        content: Text(lines.join('\n')),
         actions: [
           TextButton(
             onPressed: () {
-              Navigator.of(context).pushReplacement(
-                MaterialPageRoute(
-                  builder: (context) => CustomerDashboardScreen(),
-                ),
-              );
+              Navigator.of(dialogContext).pop();
+              if (allSent) {
+                Navigator.of(context).pushReplacement(
+                  MaterialPageRoute(
+                    builder: (context) => CustomerDashboardScreen(),
+                  ),
+                );
+              }
             },
             child: const Text('OK'),
           ),
+        ],
+      ),
+    );
+  }
+
+  String _summaryText() {
+    final meals = _selectedFoodTypeIds.toList()..sort();
+    final parts = <String>[
+      meals.isEmpty ? 'no meal selected' : meals.map(_mealName).join(', '),
+      if (_selectedPackageTypeId != null) _packageName(_selectedPackageTypeId),
+    ];
+    for (final service in widget.mess.foodServiceTypes) {
+      if (service.foodServiceTypeId == _selectedServiceOfferedId) {
+        parts.add(service.foodServiceTypeName);
+      }
+    }
+    for (final type in widget.mess.foodVegNonVegTypes) {
+      if (_selectedVegNonVegTypeIds.contains(type.typeId)) {
+        parts.add(type.typeName);
+      }
+    }
+    return 'You are requesting: ${parts.join(' · ')}';
+  }
+
+  Widget _sectionTitle(TextTheme textTheme, String text) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Text(
+        text,
+        style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+      ),
+    );
+  }
+
+  Widget _buildMeals(TextTheme textTheme) {
+    final foods = widget.mess.foodServices;
+    final pkgName = _packageName(_selectedPackageTypeId);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _sectionTitle(textTheme, 'Which meal do you want?'),
+        if (foods.isEmpty)
+          const Text('This mess has not listed any meals.')
+        else
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            children: foods.map((food) {
+              final available = _mealAvailable(food.foodTypeId);
+              final selected = _selectedFoodTypeIds.contains(food.foodTypeId);
+
+              var label = food.foodTypeName;
+              if (!available) {
+                label = '$label (Not available for $pkgName)';
+              } else if (_isMonthly) {
+                final cfg = _monthlyConfigs.firstWhere(
+                  (c) => c.foodTypeId == food.foodTypeId,
+                );
+                label = '$label (${cfg.monthlyCoins} coins)';
+              }
+
+              return FilterChip(
+                label: Text(label),
+                selected: selected,
+                onSelected: available
+                    ? (_) => _toggleMeal(food.foodTypeId)
+                    : null,
+              );
+            }).toList(),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildPackages(TextTheme textTheme) {
+    final packages = widget.mess.packageTypes;
+    const muted = TextStyle(color: AppColors.textMuted, fontSize: 12);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _sectionTitle(textTheme, 'Package type'),
+        Wrap(
+          spacing: 10,
+          children: packages.map((pkg) {
+            return ChoiceChip(
+              label: Text(pkg.packageName),
+              selected: _selectedPackageTypeId == pkg.packageTypeId,
+              onSelected: (_) => _selectPackage(pkg.packageTypeId),
+            );
+          }).toList(),
+        ),
+        const SizedBox(height: 6),
+        for (final pkg in packages)
+          if (pkg.packageTypeId == _masters?.monthlyPackageId)
+            Text('${pkg.packageName}: fixed coins for the month.', style: muted)
+          else if (pkg.packageTypeId == _masters?.flexiblePackageId)
+            Text('${pkg.packageName}: choose your days and coins.', style: muted),
+        if (_isFlexible) ...[
+          const SizedBox(height: 12),
+          TextField(
+            controller: _daysController,
+            keyboardType: TextInputType.number,
+            onChanged: (_) => setState(() {}),
+            decoration: const InputDecoration(
+              labelText: 'Days requested per meal (1-30)',
+            ),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _coinsController,
+            keyboardType: TextInputType.number,
+            onChanged: (_) => setState(() {}),
+            decoration: const InputDecoration(
+              labelText: 'Coins requested per meal (1-15)',
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildSummary(TextTheme textTheme) {
+    final lines = <String>[_summaryText()];
+    if (_isMonthly) {
+      lines.add('Total: $_monthlyTotalCoins coins');
+    } else if (_isFlexible) {
+      final days = int.tryParse(_daysController.text.trim());
+      final coins = int.tryParse(_coinsController.text.trim());
+      if (days != null && coins != null) {
+        lines.add('$days days, $coins coins per meal');
+      }
+    }
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColors.primarySoft,
+        borderRadius: BorderRadius.circular(AppRadius.card),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(lines.first, style: textTheme.bodyMedium),
+          for (final extra in lines.skip(1)) ...[
+            const SizedBox(height: 4),
+            Text(
+              extra,
+              style: textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+            ),
+          ],
         ],
       ),
     );
@@ -190,6 +427,18 @@ class _MessDetailScreenState extends ConsumerState<MessDetailScreen> {
   Widget build(BuildContext context) {
     final mess = widget.mess;
     final textTheme = Theme.of(context).textTheme;
+
+    final mastersAsync = ref.watch(mastersProvider);
+    final masters = mastersAsync.valueOrNull;
+    if (masters == null) {
+      return Scaffold(
+        appBar: AppBar(title: Text(mess.messName)),
+        body: mastersAsync.hasError
+            ? MastersErrorView(error: mastersAsync.error!)
+            : const Center(child: CircularProgressIndicator()),
+      );
+    }
+    _masters = masters;
 
     return Scaffold(
       appBar: AppBar(title: Text(mess.messName)),
@@ -214,62 +463,49 @@ class _MessDetailScreenState extends ConsumerState<MessDetailScreen> {
               const SizedBox(height: 4),
               Text(mess.messPhone!, style: textTheme.bodySmall),
             ],
-            if (mess.foodVegNonVegTypes.isNotEmpty) ...[
-              const SizedBox(height: 20),
-              Text(
-                'Food Types',
-                style: textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 10,
-                children: mess.foodVegNonVegTypes.map((type) {
-                  final selected = _selectedVegNonVegTypeIds.contains(
-                    type.typeId,
-                  );
-                  return ChoiceChip(
-                    label: Text(type.typeName),
-                    selected: selected,
-                    onSelected: (_) => _toggleVegNonVegType(type.typeId),
-                  );
-                }).toList(),
-              ),
-            ],
             const SizedBox(height: 20),
 
             if (mess.packageTypes.isEmpty)
               const Text('No packages available for this mess.')
             else ...[
-              Text(
-                'Package type',
-                style: textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 10,
-                children: mess.packageTypes.map((pkg) {
-                  debugPrint(
-                    '[PKG] id=${pkg.packageTypeId} type=${pkg.packageTypeId.runtimeType} name=${pkg.packageName}',
-                  );
-                  final selected = _selectedPackageTypeId == pkg.packageTypeId;
-                  return ChoiceChip(
-                    label: Text(pkg.packageName),
-                    selected: selected,
-                    onSelected: (_) {
-                      debugPrint('[PKG] tapped id=${pkg.packageTypeId}');
-                      _resetSelectionForPackageChange(pkg.packageTypeId);
-                    },
-                  );
-                }).toList(),
-              ),
+              _buildMeals(textTheme),
               const SizedBox(height: 20),
-
-              if (_isMonthly) _buildMonthlyForm(textTheme),
-              if (_isFlexible) _buildFlexibleForm(textTheme),
+              _buildPackages(textTheme),
+              if (mess.foodServiceTypes.isNotEmpty) ...[
+                const SizedBox(height: 20),
+                _sectionTitle(textTheme, 'Service'),
+                Wrap(
+                  spacing: 10,
+                  children: mess.foodServiceTypes.map((service) {
+                    return ChoiceChip(
+                      label: Text(service.foodServiceTypeName),
+                      selected:
+                          _selectedServiceOfferedId ==
+                          service.foodServiceTypeId,
+                      onSelected: (_) => setState(() {
+                        _selectedServiceOfferedId = service.foodServiceTypeId;
+                        _submitError = null;
+                      }),
+                    );
+                  }).toList(),
+                ),
+              ],
+              if (mess.foodVegNonVegTypes.isNotEmpty) ...[
+                const SizedBox(height: 20),
+                _sectionTitle(textTheme, 'Veg / Non-Veg'),
+                Wrap(
+                  spacing: 10,
+                  children: mess.foodVegNonVegTypes.map((type) {
+                    return ChoiceChip(
+                      label: Text(type.typeName),
+                      selected: _selectedVegNonVegTypeIds.contains(type.typeId),
+                      onSelected: (_) => _selectVegNonVegType(type.typeId),
+                    );
+                  }).toList(),
+                ),
+              ],
+              const SizedBox(height: 20),
+              _buildSummary(textTheme),
 
               if (_submitError != null) ...[
                 const SizedBox(height: 12),
@@ -279,7 +515,7 @@ class _MessDetailScreenState extends ConsumerState<MessDetailScreen> {
                 ),
               ],
 
-              const SizedBox(height: 20),
+              const SizedBox(height: 16),
               SizedBox(
                 width: double.infinity,
                 child: FilledButton(
@@ -297,142 +533,6 @@ class _MessDetailScreenState extends ConsumerState<MessDetailScreen> {
           ],
         ),
       ),
-    );
-  }
-
-  Widget _buildMonthlyForm(TextTheme textTheme) {
-    final eligibleFoodTypeIds = _monthlyConfigs
-        .map((c) => c.foodTypeId)
-        .toSet();
-    final eligibleFoods = widget.mess.foodServices
-        .where((f) => eligibleFoodTypeIds.contains(f.foodTypeId))
-        .toList();
-    debugPrint(
-      '[VEG] chips = ${widget.mess.foodVegNonVegTypes.map((t) => '${t.typeId}:${t.typeName}').toList()}',
-    );
-    debugPrint('[VEG] selected = $_selectedVegNonVegTypeIds');
-    debugPrint(
-      '[FOOD] services = ${widget.mess.foodServices.map((f) => '${f.foodTypeId}:${f.foodTypeName}').toList()}',
-    );
-    debugPrint('[FOOD] eligible ids = $eligibleFoodTypeIds');
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Select food types',
-          style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-        ),
-        const SizedBox(height: 8),
-        if (eligibleFoods.isEmpty)
-          const Text(
-            'No monthly food-type configuration available for this mess.',
-          )
-        else
-          Wrap(
-            spacing: 10,
-            runSpacing: 10,
-            children: eligibleFoods.map((food) {
-              final cfg = _monthlyConfigs.firstWhere(
-                (c) => c.foodTypeId == food.foodTypeId,
-              );
-              final selected = _selectedFoodTypeIds.contains(food.foodTypeId);
-              return FilterChip(
-                label: Text('${food.foodTypeName} (${cfg.monthlyCoins} coins)'),
-                selected: selected,
-                onSelected: (_) {
-                  setState(() {
-                    if (selected) {
-                      _selectedFoodTypeIds.remove(food.foodTypeId);
-                    } else {
-                      _selectedFoodTypeIds.add(food.foodTypeId);
-                    }
-                  });
-                },
-              );
-            }).toList(),
-          ),
-        const SizedBox(height: 12),
-        Text(
-          'Total: $_monthlyTotalCoins coins',
-          style: textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildFlexibleForm(TextTheme textTheme) {
-    debugPrint('[FLEX] building form');
-    debugPrint('[FLEX] raw config = ${widget.mess.flexiblePackagesConfig}');
-    debugPrint('[FLEX] config count = ${_flexibleConfigs.length}');
-
-    final eligibleFoodTypeIds = _flexibleConfigs
-        .map((c) => c.foodTypeId)
-        .toSet();
-    debugPrint(
-      '[VEG] chips = ${widget.mess.foodVegNonVegTypes.map((t) => '${t.typeId}:${t.typeName}').toList()}',
-    );
-    debugPrint('[VEG] selected = $_selectedVegNonVegTypeIds');
-    debugPrint(
-      '[FOOD] services = ${widget.mess.foodServices.map((f) => '${f.foodTypeId}:${f.foodTypeName}').toList()}',
-    );
-    debugPrint('[FOOD] eligible ids = $eligibleFoodTypeIds');
-    debugPrint('[FLEX] eligible ids = $eligibleFoodTypeIds');
-    debugPrint(
-      '[FLEX] foodServices = ${widget.mess.foodServices.map((f) => '${f.foodTypeId}:${f.foodTypeName}').toList()}',
-    );
-    final eligibleFoods = widget.mess.foodServices
-        .where((f) => eligibleFoodTypeIds.contains(f.foodTypeId))
-        .toList();
-    debugPrint('[FLEX] eligible foods = ${eligibleFoods.length}');
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Select food types',
-          style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-        ),
-        const SizedBox(height: 8),
-        if (eligibleFoods.isEmpty)
-          const Text(
-            'No flexible food-type configuration available for this mess.',
-          )
-        else
-          Wrap(
-            spacing: 10,
-            runSpacing: 10,
-            children: eligibleFoods.map((food) {
-              final selected = _selectedFoodTypeIds.contains(food.foodTypeId);
-              return FilterChip(
-                label: Text(food.foodTypeName),
-                selected: selected,
-                onSelected: (_) {
-                  setState(() {
-                    if (selected) {
-                      _selectedFoodTypeIds.remove(food.foodTypeId);
-                    } else {
-                      _selectedFoodTypeIds.add(food.foodTypeId);
-                    }
-                  });
-                },
-              );
-            }).toList(),
-          ),
-        const SizedBox(height: 16),
-        TextField(
-          controller: _daysController,
-          keyboardType: TextInputType.number,
-          decoration: const InputDecoration(labelText: 'Days requested (1-30)'),
-        ),
-        const SizedBox(height: 12),
-        TextField(
-          controller: _coinsController,
-          keyboardType: TextInputType.number,
-          decoration: const InputDecoration(
-            labelText: 'Coins requested (1-15)',
-          ),
-        ),
-      ],
     );
   }
 }

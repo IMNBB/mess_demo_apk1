@@ -1,74 +1,5 @@
-// Request model for the Add Mess form submit API.
-class AddMessFormRequest {
-  const AddMessFormRequest({
-    required this.messName,
-    required this.messPhone,
-    required this.messAddress,
-    required this.messCity,
-    required this.messPincode,
-    required this.messDescription,
-    required this.foodServiceId,
-    required this.foodVegNonVegTypeId,
-    required this.foodServiceTypeId,
-    required this.serviceTimings,
-    required this.foodTypeOffDays,
-    required this.packageTypeId,
-    required this.monthlyPackagesConfig,
-    required this.flexiblePackagesConfig,
-  });
-
-  final String messName;
-  final String messPhone;
-  final String messAddress;
-  final String messCity;
-  final String messPincode;
-  final String messDescription;
-
-  /// Breakfast/lunch/dinner ids.
-  final List<int> foodServiceId;
-
-  /// Veg/non-veg ids.
-  final List<int> foodVegNonVegTypeId;
-
-  /// Dine-in/delivery ids.
-  final List<int> foodServiceTypeId;
-
-  final List<AddMessTimingRequest> serviceTimings;
-  final List<AddMessOffDayRequest> foodTypeOffDays;
-
-  /// Monthly/flexible ids.
-  final List<int> packageTypeId;
-
-  final List<MonthlyPackageConfigRequest> monthlyPackagesConfig;
-  final List<FlexiblePackageConfigRequest> flexiblePackagesConfig;
-
-  Map<String, dynamic> toJson() {
-    return {
-      'mess_name': messName,
-      'mess_phone': messPhone,
-      'mess_address': messAddress,
-      'mess_city': messCity,
-      'mess_pincode': messPincode,
-      'mess_description': messDescription,
-      'food_service_id': foodServiceId,
-      'food_veg_non_veg_type_id': foodVegNonVegTypeId,
-      'food_service_type_id': foodServiceTypeId,
-      'service_timings': serviceTimings
-          .map((timing) => timing.toJson())
-          .toList(),
-      'food_type_off_days': foodTypeOffDays
-          .map((offDay) => offDay.toJson())
-          .toList(),
-      'package_type_id': packageTypeId,
-      'monthly_packages_config': monthlyPackagesConfig
-          .map((config) => config.toJson())
-          .toList(),
-      'flexible_packages_config': flexiblePackagesConfig
-          .map((config) => config.toJson())
-          .toList(),
-    };
-  }
-}
+// Request bodies for PATCH /messes/drafts/{basic,services,timings,packages}.
+// Keys match the backend schemas (app/features/messes/schemas.py).
 
 class AddMessTimingRequest {
   const AddMessTimingRequest({
@@ -112,6 +43,7 @@ class AddMessOffDayRequest {
 
 class MonthlyPackageConfigRequest {
   const MonthlyPackageConfigRequest({
+    required this.packageTypeId,
     required this.foodServiceId,
     required this.monthlyCoins,
     required this.isCarryForward,
@@ -120,6 +52,7 @@ class MonthlyPackageConfigRequest {
     required this.extendedDays,
   });
 
+  final int packageTypeId; // the Monthly id from GET /masters
   final int foodServiceId;
   final int monthlyCoins;
   final bool isCarryForward;
@@ -129,7 +62,7 @@ class MonthlyPackageConfigRequest {
 
   Map<String, dynamic> toJson() {
     return {
-      'package_type_id': 1,
+      'package_type_id': packageTypeId,
       'food_type_id': foodServiceId,
       'monthly_coins': monthlyCoins,
       'is_carry_forward': isCarryForward,
@@ -141,12 +74,16 @@ class MonthlyPackageConfigRequest {
 }
 
 class FlexiblePackageConfigRequest {
-  const FlexiblePackageConfigRequest({required this.foodServiceId});
+  const FlexiblePackageConfigRequest({
+    required this.packageTypeId,
+    required this.foodServiceId,
+  });
 
+  final int packageTypeId; // the Flexible id from GET /masters
   final int foodServiceId;
 
   Map<String, dynamic> toJson() {
-    return {'package_type_id': 2, 'food_type_id': foodServiceId};
+    return {'package_type_id': packageTypeId, 'food_type_id': foodServiceId};
   }
 }
 
@@ -169,12 +106,12 @@ class AddMessBasicDraftRequest {
 
   Map<String, dynamic> toJson() {
     return {
-      'mess_name': messName,
-      'mess_address': messAddress,
-      'mess_description': messDescription,
-      'mess_phone': messPhone,
-      'mess_city': messCity,
-      'mess_pincode': messPincode,
+      'name': messName,
+      'address': messAddress,
+      'description': messDescription,
+      'phone': messPhone,
+      'city': messCity,
+      'pincode': messPincode,
     };
   }
 }
@@ -192,9 +129,9 @@ class AddMessServiceOptionsDraftRequest {
 
   Map<String, dynamic> toJson() {
     return {
-      'food_service_id': foodServiceId,
-      'food_veg_non_veg_type_id': foodVegNonVegTypeId,
-      'food_service_type_id': foodServiceTypeId,
+      'food_type_id': foodServiceId,
+      'service_type_id': foodVegNonVegTypeId,
+      'service_offered_id': foodServiceTypeId,
     };
   }
 }
@@ -210,10 +147,10 @@ class AddMessTimingsDraftRequest {
 
   Map<String, dynamic> toJson() {
     return {
-      'service_timings': serviceTimings
+      'timings': serviceTimings
           .map((timing) => timing.toJson())
           .toList(),
-      'food_type_off_days': foodTypeOffDays
+      'off_days': foodTypeOffDays
           .map((offDay) => offDay.toJson())
           .toList(),
     };
@@ -234,10 +171,10 @@ class AddMessPackagesDraftRequest {
   Map<String, dynamic> toJson() {
     return {
       'package_type_id': packageTypeId,
-      'monthly_packages_config': monthlyPackagesConfig
+      'monthly_configs': monthlyPackagesConfig
           .map((config) => config.toJson())
           .toList(),
-      'flexible_packages_config': flexiblePackagesConfig
+      'flexible_configs': flexiblePackagesConfig
           .map((config) => config.toJson())
           .toList(),
     };

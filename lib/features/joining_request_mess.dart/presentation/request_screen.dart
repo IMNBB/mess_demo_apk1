@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mess_demo_apk1/core/theme/app_colors.dart';
+import 'package:mess_demo_apk1/features/joining_request_mess.dart/flexible_joining_request.dart/data/get_mess_flexible_joining_request_api.dart';
 import 'package:mess_demo_apk1/features/joining_request_mess.dart/flexible_joining_request.dart/data/get_mess_flexible_joining_response.dart';
+import 'package:mess_demo_apk1/features/joining_request_mess.dart/monthly_joining_request.dart/data/get_monthly_mess_joining_request_api.dart';
 import 'package:mess_demo_apk1/features/joining_request_mess.dart/monthly_joining_request.dart/data/get_monthly_mess_joining_response.dart';
 import 'package:mess_demo_apk1/features/joining_request_mess.dart/presentation/PendingRequestCard.dart';
 import 'package:mess_demo_apk1/features/joining_request_mess.dart/provider/package_request_provider.dart';
@@ -18,6 +20,53 @@ class PackageTypeSelector extends ConsumerStatefulWidget {
 
 class _PackageTypeSelectorState extends ConsumerState<PackageTypeSelector> {
   int _selectedIndex = 0;
+
+  // Requests being approved/rejected right now (a second tap is ignored).
+  final Set<String> _busy = {};
+
+  Future<void> _decide({
+    required bool monthly,
+    required int requestId,
+    required bool approve,
+  }) async {
+    final key = '${monthly ? 'm' : 'f'}$requestId';
+    if (!_busy.add(key)) {
+      return;
+    }
+
+    String message;
+    try {
+      if (monthly) {
+        await const MonthlyRequestOwnerApiService().decideRequest(
+          requestId,
+          approve: approve,
+        );
+      } else {
+        await const FlexibleRequestOwnerApiService().decideRequest(
+          requestId,
+          approve: approve,
+        );
+      }
+      message = approve ? 'Request approved' : 'Request rejected';
+    } catch (e) {
+      message = e.toString();
+    } finally {
+      _busy.remove(key);
+    }
+
+    if (!mounted) {
+      return;
+    }
+    // Reload either way: a 409/410 means the request is no longer pending.
+    ref.invalidate(
+      monthly
+          ? monthlyRequestsProvider(widget.messId)
+          : flexibleRequestsProvider(widget.messId),
+    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -60,13 +109,18 @@ class _PackageTypeSelectorState extends ConsumerState<PackageTypeSelector> {
 
                         return PendingRequestCard(
                           userName: request.user?.fullName ?? 'Unknown user',
+                          status: request.status,
                           requestedServices: _monthlyRequestedServices(request),
-                          onAllow: () {
-                            // Call allow API here
-                          },
-                          onDeny: () {
-                            // Call deny API here
-                          },
+                          onAllow: () => _decide(
+                            monthly: true,
+                            requestId: request.requestId,
+                            approve: true,
+                          ),
+                          onDeny: () => _decide(
+                            monthly: true,
+                            requestId: request.requestId,
+                            approve: false,
+                          ),
                         );
                       },
                     ),
@@ -91,15 +145,20 @@ class _PackageTypeSelectorState extends ConsumerState<PackageTypeSelector> {
 
                         return PendingRequestCard(
                           userName: request.user?.fullName ?? 'Unknown user',
+                          status: request.status,
                           requestedServices: _flexibleRequestedServices(
                             request,
                           ),
-                          onAllow: () {
-                            // Call allow API here
-                          },
-                          onDeny: () {
-                            // Call deny API here
-                          },
+                          onAllow: () => _decide(
+                            monthly: false,
+                            requestId: request.requestId,
+                            approve: true,
+                          ),
+                          onDeny: () => _decide(
+                            monthly: false,
+                            requestId: request.requestId,
+                            approve: false,
+                          ),
                         );
                       },
                     ),

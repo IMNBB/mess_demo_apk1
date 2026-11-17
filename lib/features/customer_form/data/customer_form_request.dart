@@ -1,4 +1,4 @@
-// Request model for POST /customer/customer_form.
+// Request model for POST /customers/profile.
 class CustomerFormRequest {
   const CustomerFormRequest({
     required this.firstName,
@@ -22,7 +22,7 @@ class CustomerFormRequest {
     return {
       'first_name': firstName,
       'last_name': lastName,
-      'phone_number': phoneNumber,
+      'phone': phoneNumber,
       'hometown': hometown,
       'favourite_dish': favouriteDish,
       'birth_date': birthDate,

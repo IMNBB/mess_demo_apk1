@@ -18,7 +18,9 @@ class SearchMessServiceRequest {
   final List<int> packageType;
   final List<int> serviceType;
   final String? city;
+  /// Sent as the `page` query parameter (see SearchMessApiService), never in the body.
   final int page;
+
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
 
@@ -41,7 +43,7 @@ class SearchMessServiceRequest {
     if (city != null && city!.trim().isNotEmpty) {
       json['city'] = city!.trim();
     }
-    json['page'] = page;
+    // `page` is NOT part of the body: SearchMessApiService sends it as `?page=`.
 
     return json;
   }

@@ -12,6 +12,10 @@ String apiErrorText(Object error, AppLocalizations localizations) {
     return localizations.text('auth.sessionExpired');
   }
   if (error is ApiException) {
+    // A 422 with several errors: one readable line each.
+    if (error.errorMessages.length > 1) {
+      return error.errorMessages.join('\n');
+    }
     return error.message;
   }
   return error.toString().replaceFirst('Exception: ', '');

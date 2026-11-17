@@ -15,6 +15,7 @@ class AdminHomeScreen extends StatefulWidget {
 }
 
 class _AdminHomeScreenState extends State<AdminHomeScreen> {
+  static const int _dashboardTab = 0;
   static const int _messesTab = 1;
   static const int _activityTab = 3;
 
@@ -25,10 +26,21 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
     MessesTab.filterPending,
   );
 
+  /// Bumped when the admin returns to the Dashboard tab so its counts reload.
+  final ValueNotifier<int> _dashboardRefresh = ValueNotifier<int>(0);
+
   @override
   void dispose() {
     _messFilter.dispose();
+    _dashboardRefresh.dispose();
     super.dispose();
+  }
+
+  void _selectTab(int value) {
+    if (value == _dashboardTab && _index != _dashboardTab) {
+      _dashboardRefresh.value++;
+    }
+    setState(() => _index = value);
   }
 
   void _openMesses(String filter) {
@@ -61,6 +73,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
           DashboardTab(
             onOpenMesses: _openMesses,
             onOpenActivity: _openActivity,
+            refresh: _dashboardRefresh,
           ),
           MessesTab(filter: _messFilter),
           const _ComingNextTab(
@@ -75,7 +88,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
-        onDestinationSelected: (value) => setState(() => _index = value),
+        onDestinationSelected: _selectTab,
         backgroundColor: AppColors.card,
         surfaceTintColor: Colors.transparent,
         destinations: const [

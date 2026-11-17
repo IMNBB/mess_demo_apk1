@@ -11,7 +11,7 @@ class MonthlyMessMembers {
 
   Future<List<MessMemberOut>> getMessMember() async {
     final response = await ApiClient.instance.get(
-      '/monthly_members/monthly_members',
+      '/accept_monthly_members/monthly_members',
     );
 
     if (response.statusCode == 200) {

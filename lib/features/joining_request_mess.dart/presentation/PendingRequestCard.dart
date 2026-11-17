@@ -8,12 +8,16 @@ class PendingRequestCard extends StatelessWidget {
     required this.requestedServices,
     required this.onAllow,
     required this.onDeny,
+    this.status = 'pending',
   });
 
   final String userName;
   final List<String> requestedServices;
   final VoidCallback onAllow;
   final VoidCallback onDeny;
+
+  /// Allow/Deny only show for a pending request; other rows show the status.
+  final String status;
 
   @override
   Widget build(BuildContext context) {
@@ -103,6 +107,15 @@ class PendingRequestCard extends StatelessWidget {
 
           const SizedBox(height: 8),
 
+          if (status != 'pending')
+            Text(
+              'Status: ${status[0].toUpperCase()}${status.substring(1)}',
+              style: const TextStyle(
+                color: AppColors.textMuted,
+                fontWeight: FontWeight.w800,
+              ),
+            )
+          else
           Row(
             children: [
               Expanded(

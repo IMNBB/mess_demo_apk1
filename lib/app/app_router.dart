@@ -14,6 +14,7 @@ import 'package:mess_demo_apk1/features/customer_status/presentation/screens/cus
 import 'package:mess_demo_apk1/features/customer_status/presentation/screens/join_request_pending_screen.dart';
 import 'package:mess_demo_apk1/features/owner_status/presentation/screens/mess_rejected_screen.dart';
 import 'package:mess_demo_apk1/features/owner_status/presentation/screens/mess_review_screen.dart';
+import 'package:mess_demo_apk1/features/owner_status/presentation/screens/edit_mess_screen.dart';
 import 'package:mess_demo_apk1/features/owner_status/presentation/screens/owner_dashboard_screen.dart';
 import 'package:mess_demo_apk1/features/onboarding/presentation/screens/welcome_screen.dart';
 import 'package:mess_demo_apk1/preferences/appprefs.dart';
@@ -50,6 +51,11 @@ class AppRouter {
       RouteConstants.messReview => const MessReviewScreen(),
       RouteConstants.messRejected => const MessRejectedScreen(),
       RouteConstants.ownerDashboard => const OwnerDashboardScreen(),
+      RouteConstants.editMess => EditMessScreen(
+        section: settings.arguments is EditSection
+            ? settings.arguments! as EditSection
+            : EditSection.basic,
+      ),
       RouteConstants.joinRequestPending => const CustomerDashboardScreen(),
       RouteConstants.customerDashboard => const CustomerDashboardScreen(),
       // Only an admin session may open the admin home; anyone else is sent through the

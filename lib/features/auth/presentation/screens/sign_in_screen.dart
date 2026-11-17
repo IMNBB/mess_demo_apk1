@@ -1,3 +1,4 @@
+import 'package:mess_demo_apk1/core/masters/masters.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mess_demo_apk1/core/constants/route_constants.dart';
@@ -60,6 +61,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
 
       final destination = await AuthFlow.completeSignIn(response);
       if (!mounted) return;
+      prefetchMasters(ref);
 
       Navigator.of(context).pushNamedAndRemoveUntil(
         destination.routeName,

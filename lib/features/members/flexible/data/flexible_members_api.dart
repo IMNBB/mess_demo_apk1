@@ -11,7 +11,7 @@ class MessFlexibleMembers {
 
   Future<List<MessFlexibleMemberOut>> getMessMember() async {
     final response = await ApiClient.instance.get(
-      '/flexible_members/flexible_members',
+      '/accept_flexible_members/flexible_members',
     );
 
     if (response.statusCode == 200) {

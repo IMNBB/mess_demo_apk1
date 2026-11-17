@@ -130,7 +130,8 @@ class AppLocalizations {
       'addMess.validation.cityInvalid':
           'City can use letters, numbers, spaces, and hyphen only.',
       'addMess.validation.pincodeRequired': 'Please enter pincode.',
-      'addMess.validation.pincodeInvalid': 'Pincode must be exactly 6 digits.',
+      'addMess.validation.pincodeInvalid':
+          'Pincode must be 6 digits and cannot start with 0.',
       'addMess.validation.descriptionRequired':
           'Please enter a short description.',
       'addMess.validation.mealRequired': 'Select at least one meal.',
@@ -139,7 +140,8 @@ class AppLocalizations {
           'Select at least one serving type.',
       'addMess.validation.timingRequired':
           'Set start and end time for every selected meal.',
-      'addMess.validation.timingInvalid': 'Start time must be before end time.',
+      'addMess.validation.timingInvalid':
+          'Start and end time must be different.',
       'addMess.validation.offDaysInvalid':
           'A meal cannot be closed on all 7 days.',
       'addMess.validation.packageRequired':
@@ -166,6 +168,18 @@ class AppLocalizations {
       'day.friday': 'Friday',
       'day.saturday': 'Saturday',
       'day.sunday': 'Sunday',
+      // Edit mess screen (English only).
+      'editMess.title': 'Edit mess',
+      'editMess.editMess': 'Edit mess',
+      'editMess.editDetails': 'Edit details',
+      'editMess.save': 'Save',
+      'editMess.saving': 'Saving...',
+      'editMess.saved': 'Saved.',
+      'editMess.noChanges': 'No changes to save.',
+      'editMess.fixedTitle': 'Offered by your mess',
+      'editMess.fixedNote': 'To change these, contact support.',
+      'editMess.monthly': 'Monthly packages',
+      'editMess.unavailable': 'This package type is not available right now.',
       'customerForm.title': 'Tell us about you',
       'customerForm.subtitle':
           'Complete this once before searching or joining any mess.',
@@ -314,7 +328,8 @@ class AppLocalizations {
       'addMess.validation.cityInvalid':
           'शहर में केवल अक्षर, अंक, खाली जगह और हाइफन का उपयोग करें।',
       'addMess.validation.pincodeRequired': 'कृपया पिनकोड दर्ज करें।',
-      'addMess.validation.pincodeInvalid': 'पिनकोड ठीक 6 अंकों का होना चाहिए।',
+      'addMess.validation.pincodeInvalid':
+          'पिनकोड 6 अंकों का होना चाहिए और 0 से शुरू नहीं हो सकता।',
       'addMess.validation.descriptionRequired': 'कृपया छोटा विवरण दर्ज करें।',
       'addMess.validation.mealRequired': 'कम से कम एक भोजन चुनें।',
       'addMess.validation.foodTypeRequired': 'कम से कम एक भोजन प्रकार चुनें।',
@@ -323,7 +338,7 @@ class AppLocalizations {
       'addMess.validation.timingRequired':
           'हर चुने गए भोजन के लिए शुरू और खत्म होने का समय सेट करें।',
       'addMess.validation.timingInvalid':
-          'शुरू होने का समय खत्म होने के समय से पहले होना चाहिए।',
+          'शुरू और खत्म होने का समय अलग-अलग होना चाहिए।',
       'addMess.validation.offDaysInvalid': 'भोजन सभी 7 दिन बंद नहीं हो सकता।',
       'addMess.validation.packageRequired':
           'कम से कम एक भोजन के लिए मासिक या फ्लेक्सिबल पैकेज चुनें।',
@@ -495,7 +510,8 @@ class AppLocalizations {
       'addMess.validation.cityInvalid':
           'शहरात फक्त अक्षरे, अंक, मोकळी जागा आणि हायफन वापरा.',
       'addMess.validation.pincodeRequired': 'कृपया पिनकोड भरा.',
-      'addMess.validation.pincodeInvalid': 'पिनकोड नेमका 6 अंकी असावा.',
+      'addMess.validation.pincodeInvalid':
+          'पिनकोड 6 अंकी असावा आणि 0 ने सुरू होऊ नये.',
       'addMess.validation.descriptionRequired': 'कृपया लहान वर्णन भरा.',
       'addMess.validation.mealRequired': 'किमान एक जेवण निवडा.',
       'addMess.validation.foodTypeRequired': 'किमान एक जेवण प्रकार निवडा.',
@@ -503,7 +519,7 @@ class AppLocalizations {
       'addMess.validation.timingRequired':
           'प्रत्येक निवडलेल्या जेवणासाठी सुरू आणि समाप्त वेळ सेट करा.',
       'addMess.validation.timingInvalid':
-          'सुरू वेळ समाप्त वेळेपेक्षा आधी असावी.',
+          'सुरू आणि समाप्त वेळ वेगळी असावी.',
       'addMess.validation.offDaysInvalid': 'जेवण सर्व 7 दिवस बंद असू शकत नाही.',
       'addMess.validation.packageRequired':
           'किमान एका जेवणासाठी मासिक किंवा फ्लेक्सिबल पॅकेज निवडा.',

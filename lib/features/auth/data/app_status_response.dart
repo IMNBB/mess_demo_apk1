@@ -7,6 +7,7 @@ class AppStatusResponse {
     this.hasOwnerDraft = false,
     this.hasMess = false,
     this.messVerificationStatus,
+    this.rejectionReason,
     this.customerProfileCompleted = false,
     this.activeMembershipCount = 0,
     this.pendingRequestCount = 0,
@@ -21,6 +22,9 @@ class AppStatusResponse {
   final String? draftStep;
   final bool hasMess;
   final String? messVerificationStatus;
+
+  /// `owner_context.rejection_reason`: set only while the mess is rejected.
+  final String? rejectionReason;
   final bool customerProfileCompleted;
   final int activeMembershipCount;
   final int pendingRequestCount;
@@ -38,6 +42,7 @@ class AppStatusResponse {
       draftStep: draft?['current_step'] as String?,
       hasMess: owner != null,
       messVerificationStatus: owner?['verification_status'] as String?,
+      rejectionReason: owner?['rejection_reason'] as String?,
       customerProfileCompleted:
           customer?['profile_completed'] as bool? ?? false,
       activeMembershipCount:

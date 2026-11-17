@@ -19,9 +19,9 @@ class FlexibleRequestOwnerResponse {
     required this.noOfCoinsRequested,
     required this.status,
     required this.requestedAt,
-    required this.requestValidTill,
+    required this.expiresAt,
     this.rejectionReason,
-    this.canCancelTill,
+    this.cancelUntilAt,
   });
 
   final int requestId;
@@ -30,10 +30,10 @@ class FlexibleRequestOwnerResponse {
 
   final RequestUserResponse? user;
 
-  final List<int> foodTypeId;
-  final List<int> serviceTypeId;
-  final List<int> serviceOfferedId;
-  final List<int> packageTypeId;
+  final int foodTypeId;
+  final int serviceTypeId;
+  final int serviceOfferedId;
+  final int packageTypeId;
 
   final List<MonthlyRequestFoodTypeResponse> foodTypes;
   final List<MonthlyRequestServiceTypeResponse> serviceTypes;
@@ -45,10 +45,10 @@ class FlexibleRequestOwnerResponse {
 
   final String status;
   final DateTime requestedAt;
-  final DateTime requestValidTill;
+  final DateTime expiresAt;
 
   final String? rejectionReason;
-  final DateTime? canCancelTill;
+  final DateTime? cancelUntilAt;
 
   factory FlexibleRequestOwnerResponse.fromJson(Map<String, dynamic> json) {
     return FlexibleRequestOwnerResponse(
@@ -60,19 +60,10 @@ class FlexibleRequestOwnerResponse {
           ? null
           : RequestUserResponse.fromJson(json['user'] as Map<String, dynamic>),
 
-      foodTypeId: List<int>.from(json['food_type_id'] as List<dynamic>? ?? []),
-
-      serviceTypeId: List<int>.from(
-        json['service_type_id'] as List<dynamic>? ?? [],
-      ),
-
-      serviceOfferedId: List<int>.from(
-        json['service_offered_id'] as List<dynamic>? ?? [],
-      ),
-
-      packageTypeId: List<int>.from(
-        json['package_type_id'] as List<dynamic>? ?? [],
-      ),
+      foodTypeId: json['food_type_id'] as int,
+      serviceTypeId: json['service_type_id'] as int,
+      serviceOfferedId: json['service_offered_id'] as int,
+      packageTypeId: json['package_type_id'] as int,
 
       foodTypes: (json['food_types'] as List<dynamic>? ?? [])
           .map(
@@ -111,13 +102,13 @@ class FlexibleRequestOwnerResponse {
 
       requestedAt: DateTime.parse(json['requested_at'] as String),
 
-      requestValidTill: DateTime.parse(json['request_valid_till'] as String),
+      expiresAt: DateTime.parse(json['expires_at'] as String),
 
       rejectionReason: json['rejection_reason'] as String?,
 
-      canCancelTill: json['can_cancel_till'] == null
+      cancelUntilAt: json['cancel_until_at'] == null
           ? null
-          : DateTime.parse(json['can_cancel_till'] as String),
+          : DateTime.parse(json['cancel_until_at'] as String),
     );
   }
 }

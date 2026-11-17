@@ -3,14 +3,19 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mess_demo_apk1/core/constants/route_constants.dart';
 import 'package:mess_demo_apk1/core/localization/app_localizations.dart';
+import 'package:mess_demo_apk1/core/masters/masters.dart';
 import 'package:mess_demo_apk1/core/theme/app_colors.dart';
 import 'package:mess_demo_apk1/core/localization/localization_controller.dart';
+import 'package:mess_demo_apk1/core/network/api_error_text.dart';
 import 'package:mess_demo_apk1/core/widgets/buttons/primary_button.dart';
 import 'package:mess_demo_apk1/core/widgets/buttons/secondary_button.dart';
 import 'package:mess_demo_apk1/core/widgets/fields/app_text_field.dart';
 import 'package:mess_demo_apk1/core/widgets/layout/app_scaffold.dart';
 import 'package:mess_demo_apk1/features/add_mess/data/add_mess_form_api.dart';
 import 'package:mess_demo_apk1/features/add_mess/data/add_mess_form_request.dart';
+import 'package:mess_demo_apk1/features/add_mess/data/get_add_mess_save_data.dart';
+import 'package:mess_demo_apk1/features/add_mess/presentation/widgets/mess_form_widgets.dart';
+import 'package:mess_demo_apk1/features/auth/data/post_auth_router.dart';
 import 'package:mess_demo_apk1/features/onboarding/presentation/widgets/language_selector.dart';
 
 class AddMessFormScreen extends ConsumerStatefulWidget {
@@ -34,20 +39,24 @@ class _AddMessFormScreenState extends ConsumerState<AddMessFormScreen> {
   late int _step;
   String? _stepError;
   bool _defaultCoinsWarningShown = false;
+  bool _loadingDraft = false;
+
+  // Meal, veg/non-veg and service ids and names, and the Monthly / Flexible package ids,
+  // all come from GET /masters.
+  Masters? _masters;
 
   final Set<int> _selectedMeals = {};
   final Set<int> _selectedFoodTypes = {};
   final Set<int> _selectedServiceTypes = {};
-  final Map<int, _MealTiming> _timings = {};
-  final Map<int, _MealPackageConfig> _packageConfigs = {};
+  final Map<int, MealTiming> _timings = {};
+  final Map<int, MealPackageConfig> _packageConfigs = {};
 
   @override
   void initState() {
     super.initState();
     _step = widget.initialStep.clamp(0, 4);
-    if (_step > 0) {
-      _loadDemoDraftData();
-    }
+    _loadingDraft = true;
+    _loadSavedDraft();
   }
 
   @override
@@ -65,6 +74,8 @@ class _AddMessFormScreenState extends ConsumerState<AddMessFormScreen> {
   Widget build(BuildContext context) {
     final language = ref.watch(selectedLanguageProvider);
     final localizations = AppLocalizations(language);
+    final mastersAsync = ref.watch(mastersProvider);
+    _masters = mastersAsync.valueOrNull;
 
     return PopScope(
       canPop: false,
@@ -99,7 +110,12 @@ class _AddMessFormScreenState extends ConsumerState<AddMessFormScreen> {
               const SizedBox(height: 18),
               _StepHeader(step: _step),
               const SizedBox(height: 18),
-              _buildStep(localizations),
+              if (mastersAsync.hasError && _masters == null)
+                MastersErrorView(error: mastersAsync.error!)
+              else if (_loadingDraft || _masters == null)
+                const Center(child: CircularProgressIndicator())
+              else
+                _buildStep(localizations),
               if (_stepError != null) ...[
                 const SizedBox(height: 14),
                 Text(
@@ -234,7 +250,7 @@ class _AddMessFormScreenState extends ConsumerState<AddMessFormScreen> {
               if (pincode.isEmpty) {
                 return localizations.text('addMess.validation.pincodeRequired');
               }
-              if (!RegExp(r'^\d{6}$').hasMatch(pincode)) {
+              if (!RegExp(r'^[1-9]\d{5}$').hasMatch(pincode)) {
                 return localizations.text('addMess.validation.pincodeInvalid');
               }
               return null;
@@ -268,51 +284,34 @@ class _AddMessFormScreenState extends ConsumerState<AddMessFormScreen> {
         _ChoiceGroup(
           title: localizations.text('addMess.options.meals'),
           children: [
-            _ChoiceTile(
-              label: localizations.text('meal.breakfast'),
-              selected: _selectedMeals.contains(1),
-              onTap: () => _toggleMeal(1),
-            ),
-            _ChoiceTile(
-              label: localizations.text('meal.lunch'),
-              selected: _selectedMeals.contains(2),
-              onTap: () => _toggleMeal(2),
-            ),
-            _ChoiceTile(
-              label: localizations.text('meal.dinner'),
-              selected: _selectedMeals.contains(3),
-              onTap: () => _toggleMeal(3),
-            ),
+            for (final meal in _masters!.foodTypes)
+              _ChoiceTile(
+                label: meal.name,
+                selected: _selectedMeals.contains(meal.id),
+                onTap: () => _toggleMeal(meal.id),
+              ),
           ],
         ),
         _ChoiceGroup(
           title: localizations.text('addMess.options.foodType'),
           children: [
-            _ChoiceTile(
-              label: localizations.text('food.veg'),
-              selected: _selectedFoodTypes.contains(0),
-              onTap: () => _toggleSet(_selectedFoodTypes, 0),
-            ),
-            _ChoiceTile(
-              label: localizations.text('food.nonVeg'),
-              selected: _selectedFoodTypes.contains(1),
-              onTap: () => _toggleSet(_selectedFoodTypes, 1),
-            ),
+            for (final type in _masters!.serviceTypes)
+              _ChoiceTile(
+                label: type.name,
+                selected: _selectedFoodTypes.contains(type.id),
+                onTap: () => _toggleSet(_selectedFoodTypes, type.id),
+              ),
           ],
         ),
         _ChoiceGroup(
           title: localizations.text('addMess.options.serviceType'),
           children: [
-            _ChoiceTile(
-              label: localizations.text('service.dineIn'),
-              selected: _selectedServiceTypes.contains(1),
-              onTap: () => _toggleSet(_selectedServiceTypes, 1),
-            ),
-            _ChoiceTile(
-              label: localizations.text('service.delivery'),
-              selected: _selectedServiceTypes.contains(2),
-              onTap: () => _toggleSet(_selectedServiceTypes, 2),
-            ),
+            for (final service in _masters!.servicesOffered)
+              _ChoiceTile(
+                label: service.name,
+                selected: _selectedServiceTypes.contains(service.id),
+                onTap: () => _toggleSet(_selectedServiceTypes, service.id),
+              ),
           ],
         ),
       ],
@@ -329,9 +328,9 @@ class _AddMessFormScreenState extends ConsumerState<AddMessFormScreen> {
         ),
         const SizedBox(height: 14),
         for (final mealId in _selectedMeals.toList()..sort()) ...[
-          _TimingCard(
+          TimingCard(
             mealLabel: _mealLabel(localizations, mealId),
-            timing: _timings.putIfAbsent(mealId, _MealTiming.new),
+            timing: _timings.putIfAbsent(mealId, MealTiming.new),
             startLabel: localizations.text('addMess.timings.startTime'),
             endLabel: localizations.text('addMess.timings.endTime'),
             selectLabel: localizations.text('addMess.timings.selectTime'),
@@ -365,11 +364,11 @@ class _AddMessFormScreenState extends ConsumerState<AddMessFormScreen> {
         ),
         const SizedBox(height: 14),
         for (final mealId in _selectedMeals.toList()..sort()) ...[
-          _PackageCard(
+          PackageCard(
             mealLabel: _mealLabel(localizations, mealId),
             config: _packageConfigs.putIfAbsent(
               mealId,
-              () => _MealPackageConfig(),
+              () => MealPackageConfig(),
             ),
             monthlyLabel: localizations.text('addMess.packages.monthlyPackage'),
             flexibleLabel: localizations.text(
@@ -401,18 +400,10 @@ class _AddMessFormScreenState extends ConsumerState<AddMessFormScreen> {
         .map((id) => _mealLabel(localizations, id))
         .join(', ');
     final foodLabels = _selectedFoodTypes
-        .map(
-          (id) => id == 0
-              ? localizations.text('food.veg')
-              : localizations.text('food.nonVeg'),
-        )
+        .map((id) => _masters?.serviceTypeName(id) ?? '$id')
         .join(', ');
     final serviceLabels = _selectedServiceTypes
-        .map(
-          (id) => id == 1
-              ? localizations.text('service.dineIn')
-              : localizations.text('service.delivery'),
-        )
+        .map((id) => _masters?.serviceOfferedName(id) ?? '$id')
         .join(', ');
 
     return Column(
@@ -514,6 +505,7 @@ class _AddMessFormScreenState extends ConsumerState<AddMessFormScreen> {
           .map((entry) {
             final config = entry.value;
             return MonthlyPackageConfigRequest(
+              packageTypeId: _masters!.monthlyPackageId!,
               foodServiceId: entry.key,
               monthlyCoins: config.monthlyCoins,
               isCarryForward: config.carryForward,
@@ -526,7 +518,10 @@ class _AddMessFormScreenState extends ConsumerState<AddMessFormScreen> {
       flexiblePackagesConfig: _packageConfigs.entries
           .where((entry) => entry.value.flexible)
           .map((entry) {
-            return FlexiblePackageConfigRequest(foodServiceId: entry.key);
+            return FlexiblePackageConfigRequest(
+              packageTypeId: _masters!.flexiblePackageId!,
+              foodServiceId: entry.key,
+            );
           })
           .toList(),
     );
@@ -536,8 +531,22 @@ class _AddMessFormScreenState extends ConsumerState<AddMessFormScreen> {
     final hasMonthly = _packageConfigs.values.any((config) => config.monthly);
     final hasFlexible = _packageConfigs.values.any((config) => config.flexible);
 
-    return [if (hasMonthly) 1, if (hasFlexible) 2];
+    final monthlyId = _masters?.monthlyPackageId;
+    final flexibleId = _masters?.flexiblePackageId;
+
+    return [
+      if (hasMonthly && monthlyId != null) monthlyId,
+      if (hasFlexible && flexibleId != null) flexibleId,
+    ];
   }
+
+  String _errorText(Object error) {
+    return apiErrorText(error, AppLocalizations(ref.read(selectedLanguageProvider)));
+  }
+
+  /// Maps the backend `next_screen` name to an existing route.
+  String _routeForNextScreen(String nextScreen) =>
+      PostAuthRouter.routeForNextScreen(nextScreen);
 
   Future<bool> _saveBasicStep() async {
     try {
@@ -546,7 +555,7 @@ class _AddMessFormScreenState extends ConsumerState<AddMessFormScreen> {
       return true;
     } catch (error) {
       setState(() {
-        _stepError = error.toString().replaceFirst('Exception: ', '');
+        _stepError = _errorText(error);
       });
       return false;
     }
@@ -559,7 +568,7 @@ class _AddMessFormScreenState extends ConsumerState<AddMessFormScreen> {
       return true;
     } catch (error) {
       setState(() {
-        _stepError = error.toString().replaceFirst('Exception: ', '');
+        _stepError = _errorText(error);
       });
       return false;
     }
@@ -572,7 +581,7 @@ class _AddMessFormScreenState extends ConsumerState<AddMessFormScreen> {
       return true;
     } catch (error) {
       setState(() {
-        _stepError = error.toString().replaceFirst('Exception: ', '');
+        _stepError = _errorText(error);
       });
       return false;
     }
@@ -585,7 +594,7 @@ class _AddMessFormScreenState extends ConsumerState<AddMessFormScreen> {
       return true;
     } catch (error) {
       setState(() {
-        _stepError = error.toString().replaceFirst('Exception: ', '');
+        _stepError = _errorText(error);
       });
       return false;
     }
@@ -593,17 +602,19 @@ class _AddMessFormScreenState extends ConsumerState<AddMessFormScreen> {
 
   Future<bool> _submitReviewStep() async {
     try {
-      await const AddMessFormApiService().submitDraftForReview();
+      final result = await const AddMessFormApiService()
+          .submitDraftForReview();
       if (!mounted) {
         return true;
       }
-      Navigator.of(
-        context,
-      ).pushNamedAndRemoveUntil(RouteConstants.messReview, (route) => false);
+      Navigator.of(context).pushNamedAndRemoveUntil(
+        _routeForNextScreen(result.nextScreen),
+        (route) => false,
+      );
       return true;
     } catch (error) {
       setState(() {
-        _stepError = error.toString().replaceFirst('Exception: ', '');
+        _stepError = _errorText(error);
       });
       return false;
     }
@@ -622,6 +633,9 @@ class _AddMessFormScreenState extends ConsumerState<AddMessFormScreen> {
 
   Future<void> _nextStep(AppLocalizations localizations) async {
     setState(() => _stepError = null);
+    if (_masters == null) {
+      return;
+    }
     if (!_validateCurrentStep(localizations)) {
       return;
     }
@@ -669,7 +683,8 @@ class _AddMessFormScreenState extends ConsumerState<AddMessFormScreen> {
               localizations.text('addMess.validation.timingRequired'),
             );
           }
-          if (!_isBefore(timing.start!, timing.end!)) {
+          // An end before the start is allowed (a window that crosses midnight).
+          if (timing.start == timing.end) {
             return _showStepError(
               localizations.text('addMess.validation.timingInvalid'),
             );
@@ -682,9 +697,17 @@ class _AddMessFormScreenState extends ConsumerState<AddMessFormScreen> {
         }
         return true;
       case 3:
+        final anyMonthly = _packageConfigs.values.any((c) => c.monthly);
+        final anyFlexible = _packageConfigs.values.any((c) => c.flexible);
+        if ((anyMonthly && _masters?.monthlyPackageId == null) ||
+            (anyFlexible && _masters?.flexiblePackageId == null)) {
+          return _showStepError(
+            'This package type is not available right now.',
+          );
+        }
         var hasAnyPackage = false;
         for (final mealId in _selectedMeals) {
-          final config = _packageConfigs[mealId] ?? _MealPackageConfig();
+          final config = _packageConfigs[mealId] ?? MealPackageConfig();
           if (config.monthly || config.flexible) {
             hasAnyPackage = true;
           }
@@ -773,8 +796,8 @@ class _AddMessFormScreenState extends ConsumerState<AddMessFormScreen> {
         _packageConfigs.remove(mealId);
       } else {
         _selectedMeals.add(mealId);
-        _timings[mealId] = _MealTiming();
-        _packageConfigs[mealId] = _MealPackageConfig();
+        _timings[mealId] = MealTiming();
+        _packageConfigs[mealId] = MealPackageConfig();
       }
     });
   }
@@ -793,22 +816,18 @@ class _AddMessFormScreenState extends ConsumerState<AddMessFormScreen> {
       return;
     }
     setState(() {
-      final timing = _timings.putIfAbsent(mealId, _MealTiming.new);
+      final timing = _timings.putIfAbsent(mealId, MealTiming.new);
       isStart ? timing.start = picked : timing.end = picked;
     });
   }
 
   String _mealLabel(AppLocalizations localizations, int mealId) {
-    return switch (mealId) {
-      1 => localizations.text('meal.breakfast'),
-      2 => localizations.text('meal.lunch'),
-      _ => localizations.text('meal.dinner'),
-    };
+    return _masters?.foodTypeName(mealId) ?? 'Meal $mealId';
   }
 
   String _reviewMeal(AppLocalizations localizations, int mealId) {
     final timing = _timings[mealId]!;
-    final config = _packageConfigs[mealId] ?? _MealPackageConfig();
+    final config = _packageConfigs[mealId] ?? MealPackageConfig();
     final packages = [
       if (config.monthly) localizations.text('addMess.packages.monthly'),
       if (config.flexible) localizations.text('addMess.packages.flexible'),
@@ -842,10 +861,6 @@ class _AddMessFormScreenState extends ConsumerState<AddMessFormScreen> {
     return null;
   }
 
-  bool _isBefore(TimeOfDay start, TimeOfDay end) {
-    return start.hour * 60 + start.minute < end.hour * 60 + end.minute;
-  }
-
   String _formatTime(TimeOfDay? time) {
     if (time == null) {
       return '--:--';
@@ -855,49 +870,134 @@ class _AddMessFormScreenState extends ConsumerState<AddMessFormScreen> {
     return '$hour:$minute';
   }
 
-  void _loadDemoDraftData() {
-    _messNameController.text = 'Suresh Home Mess';
-    _phoneController.text = '9876543210';
-    _addressController.text = 'Near Bus Stand, Shivaji Nagar';
-    _cityController.text = 'Pune';
-    _pincodeController.text = '411001';
-    _descriptionController.text = 'Home style meals';
-
-    _selectedMeals.addAll({1, 2});
-    _selectedFoodTypes.add(0);
-    _selectedServiceTypes.addAll({1, 2});
-
-    _timings[1] = _MealTiming()
-      ..start = const TimeOfDay(hour: 8, minute: 0)
-      ..end = const TimeOfDay(hour: 10, minute: 0);
-    _timings[2] = _MealTiming()
-      ..start = const TimeOfDay(hour: 12, minute: 30)
-      ..end = const TimeOfDay(hour: 14, minute: 30);
-
-    _packageConfigs[1] = _MealPackageConfig()
-      ..monthly = true
-      ..monthlyCoins = 30;
-    _packageConfigs[2] = _MealPackageConfig()
-      ..monthly = true
-      ..flexible = true
-      ..monthlyCoins = 30;
+  Future<void> _loadSavedDraft() async {
+    try {
+      final draft = await const AddMessFormApiService().getDraft();
+      if (!mounted) {
+        return;
+      }
+      if (draft.draftStatus == 'submitted') {
+        Navigator.of(context).pushNamedAndRemoveUntil(
+          RouteConstants.messReview,
+          (route) => false,
+        );
+        return;
+      }
+      setState(() {
+        _applyDraft(draft);
+        _loadingDraft = false;
+      });
+    } catch (error) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _stepError = _errorText(error);
+        _loadingDraft = false;
+      });
+    }
   }
-}
 
-class _MealTiming {
-  TimeOfDay? start;
-  TimeOfDay? end;
-  final Set<String> offDays = {};
-}
+  int? _asInt(Object? value) => value is int ? value : null;
 
-class _MealPackageConfig {
-  bool monthly = false;
-  bool flexible = false;
-  int monthlyCoins = 30;
-  bool carryForward = false;
-  int carryForwardPoints = 0;
-  bool extendable = false;
-  int extendedDays = 0;
+  List<int> _intList(Object? value) {
+    return value is List ? value.whereType<int>().toList() : <int>[];
+  }
+
+  TimeOfDay? _parseTime(Object? value) {
+    if (value is! String) {
+      return null;
+    }
+    final parts = value.split(':');
+    if (parts.length < 2) {
+      return null;
+    }
+    final hour = int.tryParse(parts[0]);
+    final minute = int.tryParse(parts[1]);
+    if (hour == null || minute == null) {
+      return null;
+    }
+    return TimeOfDay(hour: hour, minute: minute);
+  }
+
+  /// Fills the wizard from the saved draft. Steps the owner never saved stay empty.
+  void _applyDraft(AddMessDraft draft) {
+    final basic = draft.basic;
+    _messNameController.text = basic['name'] as String? ?? '';
+    _phoneController.text = basic['phone'] as String? ?? '';
+    _addressController.text = basic['address'] as String? ?? '';
+    _cityController.text = basic['city'] as String? ?? '';
+    _pincodeController.text = basic['pincode']?.toString() ?? '';
+    _descriptionController.text = basic['description'] as String? ?? '';
+
+    final options = draft.serviceOptions;
+    _selectedMeals
+      ..clear()
+      ..addAll(_intList(options['food_type_id']));
+    _selectedFoodTypes
+      ..clear()
+      ..addAll(_intList(options['service_type_id']));
+    _selectedServiceTypes
+      ..clear()
+      ..addAll(_intList(options['service_offered_id']));
+
+    _timings.clear();
+    _packageConfigs.clear();
+    for (final mealId in _selectedMeals) {
+      _timings[mealId] = MealTiming();
+      _packageConfigs[mealId] = MealPackageConfig();
+    }
+
+    final timings = draft.timings['timings'];
+    if (timings is List) {
+      for (final item in timings.whereType<Map<String, dynamic>>()) {
+        final mealId = _asInt(item['food_type_id']);
+        final timing = mealId == null ? null : _timings[mealId];
+        if (timing != null) {
+          timing.start = _parseTime(item['start_time']);
+          timing.end = _parseTime(item['end_time']);
+        }
+      }
+    }
+    final offDays = draft.timings['off_days'];
+    if (offDays is List) {
+      for (final item in offDays.whereType<Map<String, dynamic>>()) {
+        final mealId = _asInt(item['food_type_id']);
+        final day = item['off_day'];
+        final timing = mealId == null ? null : _timings[mealId];
+        if (timing != null && day is String) {
+          timing.offDays.add(day);
+        }
+      }
+    }
+
+    final monthly = draft.packages['monthly_configs'];
+    if (monthly is List) {
+      for (final item in monthly.whereType<Map<String, dynamic>>()) {
+        final mealId = _asInt(item['food_type_id']);
+        final config = mealId == null ? null : _packageConfigs[mealId];
+        if (config != null) {
+          config
+            ..monthly = true
+            ..monthlyCoins = _asInt(item['monthly_coins']) ?? config.monthlyCoins
+            ..carryForward = item['is_carry_forward'] == true
+            ..carryForwardPoints = _asInt(item['carry_forward_points']) ?? 0
+            ..extendable = item['is_extendable'] == true
+            ..extendedDays = _asInt(item['extended_days']) ?? 0;
+        }
+      }
+    }
+    final flexible = draft.packages['flexible_configs'];
+    if (flexible is List) {
+      for (final item in flexible.whereType<Map<String, dynamic>>()) {
+        final mealId = _asInt(item['food_type_id']);
+        final config = mealId == null ? null : _packageConfigs[mealId];
+        if (config != null) {
+          config.flexible = true;
+        }
+      }
+    }
+  }
 }
 
 class _AddMessStepAction {
@@ -1051,317 +1151,6 @@ class _ChoiceTile extends StatelessWidget {
   }
 }
 
-class _TimingCard extends StatelessWidget {
-  const _TimingCard({
-    required this.mealLabel,
-    required this.timing,
-    required this.startLabel,
-    required this.endLabel,
-    required this.selectLabel,
-    required this.closedDaysTitle,
-    required this.closedDaysSubtitle,
-    required this.dayLabel,
-    required this.onPickStart,
-    required this.onPickEnd,
-    required this.onToggleOffDay,
-  });
-
-  final String mealLabel;
-  final _MealTiming timing;
-  final String startLabel;
-  final String endLabel;
-  final String selectLabel;
-  final String closedDaysTitle;
-  final String closedDaysSubtitle;
-  final String Function(String day) dayLabel;
-  final VoidCallback onPickStart;
-  final VoidCallback onPickEnd;
-  final ValueChanged<String> onToggleOffDay;
-
-  @override
-  Widget build(BuildContext context) {
-    return _Panel(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(mealLabel, style: const TextStyle(fontWeight: FontWeight.w800)),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: _TimeButton(
-                  label: startLabel,
-                  value: _format(timing.start, selectLabel),
-                  onTap: onPickStart,
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _TimeButton(
-                  label: endLabel,
-                  value: _format(timing.end, selectLabel),
-                  onTap: onPickEnd,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Text(
-            closedDaysTitle,
-            style: Theme.of(
-              context,
-            ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            closedDaysSubtitle,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: AppColors.textMuted,
-              height: 1.35,
-            ),
-          ),
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: _weekDays.map((day) {
-              final selected = timing.offDays.contains(day);
-              return FilterChip(
-                label: Text(dayLabel(day)),
-                selected: selected,
-                onSelected: (_) => onToggleOffDay(day),
-              );
-            }).toList(),
-          ),
-        ],
-      ),
-    );
-  }
-
-  static String _format(TimeOfDay? time, String selectLabel) {
-    if (time == null) return selectLabel;
-    return '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}';
-  }
-}
-
-class _TimeButton extends StatelessWidget {
-  const _TimeButton({
-    required this.label,
-    required this.value,
-    required this.onTap,
-  });
-
-  final String label;
-  final String value;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return OutlinedButton(
-      onPressed: onTap,
-      style: OutlinedButton.styleFrom(
-        alignment: Alignment.centerLeft,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      ),
-      child: Row(
-        children: [
-          const Icon(Icons.schedule_rounded, size: 18),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 11,
-                    color: AppColors.textMuted,
-                  ),
-                ),
-                Text(
-                  value,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontWeight: FontWeight.w700),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _PackageCard extends StatefulWidget {
-  const _PackageCard({
-    required this.mealLabel,
-    required this.config,
-    required this.monthlyLabel,
-    required this.flexibleLabel,
-    required this.monthlyCoinsLabel,
-    required this.carryForwardLabel,
-    required this.carryForwardLimitLabel,
-    required this.extendableLabel,
-    required this.extendedDaysLabel,
-    required this.onChanged,
-  });
-
-  final String mealLabel;
-  final _MealPackageConfig config;
-  final String monthlyLabel;
-  final String flexibleLabel;
-  final String monthlyCoinsLabel;
-  final String carryForwardLabel;
-  final String carryForwardLimitLabel;
-  final String extendableLabel;
-  final String extendedDaysLabel;
-  final VoidCallback onChanged;
-
-  @override
-  State<_PackageCard> createState() => _PackageCardState();
-}
-
-class _PackageCardState extends State<_PackageCard> {
-  late final TextEditingController _coinsController;
-  late final TextEditingController _carryController;
-  late final TextEditingController _daysController;
-
-  @override
-  void initState() {
-    super.initState();
-    _coinsController = TextEditingController(
-      text: widget.config.monthlyCoins.toString(),
-    );
-    _carryController = TextEditingController(
-      text: widget.config.carryForwardPoints.toString(),
-    );
-    _daysController = TextEditingController(
-      text: widget.config.extendedDays.toString(),
-    );
-  }
-
-  @override
-  void dispose() {
-    _coinsController.dispose();
-    _carryController.dispose();
-    _daysController.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final config = widget.config;
-    return _Panel(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            widget.mealLabel,
-            style: const TextStyle(fontWeight: FontWeight.w800),
-          ),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text(widget.monthlyLabel),
-            value: config.monthly,
-            onChanged: (value) => _update(() => config.monthly = value),
-          ),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text(widget.flexibleLabel),
-            value: config.flexible,
-            onChanged: (value) => _update(() => config.flexible = value),
-          ),
-          if (config.monthly) ...[
-            TextField(
-              controller: _coinsController,
-              keyboardType: TextInputType.number,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              decoration: InputDecoration(labelText: widget.monthlyCoinsLabel),
-              onChanged: (value) =>
-                  config.monthlyCoins = int.tryParse(value) ?? 0,
-            ),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(widget.carryForwardLabel),
-              value: config.carryForward,
-              onChanged: (value) => _update(() {
-                config.carryForward = value;
-                if (!value) {
-                  config.carryForwardPoints = 0;
-                  _carryController.text = '0';
-                }
-              }),
-            ),
-            if (config.carryForward)
-              TextField(
-                controller: _carryController,
-                keyboardType: TextInputType.number,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                decoration: InputDecoration(
-                  labelText: widget.carryForwardLimitLabel,
-                ),
-                onChanged: (value) =>
-                    config.carryForwardPoints = int.tryParse(value) ?? 0,
-              ),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(widget.extendableLabel),
-              value: config.extendable,
-              onChanged: (value) => _update(() {
-                config.extendable = value;
-                if (!value) {
-                  config.extendedDays = 0;
-                  _daysController.text = '0';
-                }
-              }),
-            ),
-            if (config.extendable)
-              TextField(
-                controller: _daysController,
-                keyboardType: TextInputType.number,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                decoration: InputDecoration(
-                  labelText: widget.extendedDaysLabel,
-                ),
-                onChanged: (value) =>
-                    config.extendedDays = int.tryParse(value) ?? 0,
-              ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  void _update(VoidCallback update) {
-    setState(update);
-    widget.onChanged();
-  }
-}
-
-class _Panel extends StatelessWidget {
-  const _Panel({required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.card,
-        border: Border.all(color: AppColors.border),
-        borderRadius: BorderRadius.circular(AppRadius.card),
-      ),
-      child: child,
-    );
-  }
-}
-
 class _ReviewRow extends StatelessWidget {
   const _ReviewRow({required this.label, required this.value});
 
@@ -1370,7 +1159,7 @@ class _ReviewRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return _Panel(
+    return MessPanel(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1383,12 +1172,3 @@ class _ReviewRow extends StatelessWidget {
   }
 }
 
-const _weekDays = [
-  'monday',
-  'tuesday',
-  'wednesday',
-  'thursday',
-  'friday',
-  'saturday',
-  'sunday',
-];

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mess_demo_apk1/core/localization/app_localizations.dart';
+import 'package:mess_demo_apk1/core/masters/masters.dart';
 import 'package:mess_demo_apk1/core/localization/localization_controller.dart';
 import 'package:mess_demo_apk1/core/theme/app_colors.dart';
 import 'package:mess_demo_apk1/core/widgets/layout/app_scaffold.dart';
@@ -8,12 +9,6 @@ import 'package:mess_demo_apk1/features/customer_search/presenation/provider/sea
 import 'package:mess_demo_apk1/features/joining_request_mess.dart/presentation/mess_details.dart';
 
 // NOTE: replace 'your_app' above with your actual package name from pubspec.yaml
-
-enum _FoodFilter { veg, nonVeg }
-
-enum _PackageFilter { monthly, flexible }
-
-const _foodTypeNames = {1: 'Breakfast', 2: 'Lunch', 3: 'Dinner'};
 
 class JoinMessStartScreen extends ConsumerStatefulWidget {
   const JoinMessStartScreen({super.key});
@@ -26,8 +21,9 @@ class JoinMessStartScreen extends ConsumerStatefulWidget {
 class _JoinMessStartScreenState extends ConsumerState<JoinMessStartScreen> {
   final _searchController = TextEditingController();
   final _scrollController = ScrollController();
-  final Set<_FoodFilter> _foodFilters = {};
-  final Set<_PackageFilter> _packageFilters = {};
+  // Selected master ids: service types (Veg / Non-Veg) and package types.
+  final Set<int> _foodFilters = {};
+  final Set<int> _packageFilters = {};
 
   @override
   void initState() {
@@ -51,44 +47,36 @@ class _JoinMessStartScreenState extends ConsumerState<JoinMessStartScreen> {
     super.dispose();
   }
 
-  void _toggleFoodFilter(_FoodFilter filter) {
+  void _toggleFoodFilter(int id) {
     setState(() {
-      if (_foodFilters.contains(filter)) {
-        _foodFilters.remove(filter);
-      } else {
-        _foodFilters.add(filter);
+      if (!_foodFilters.remove(id)) {
+        _foodFilters.add(id);
       }
     });
     _syncFoodFilterToNotifier();
   }
 
-  void _togglePackageFilter(_PackageFilter filter) {
+  void _togglePackageFilter(int id) {
     setState(() {
-      if (_packageFilters.contains(filter)) {
-        _packageFilters.remove(filter);
-      } else {
-        _packageFilters.add(filter);
+      if (!_packageFilters.remove(id)) {
+        _packageFilters.add(id);
       }
     });
     _syncPackageFilterToNotifier();
   }
 
-  // The chips are multi-select and the API now accepts a list per filter,
-  // so every selected chip is sent. An empty set sends an empty list, which
-  // the request layer omits from the body = no filter.
+  // The chips are multi-select and the API accepts a list per filter, so every selected
+  // chip is sent (ids come from GET /masters, an id 0 included). An empty set sends an
+  // empty list, which the request layer omits from the body = no filter.
   void _syncFoodFilterToNotifier() {
     final notifier = ref.read(searchNotifierProvider.notifier);
-    notifier.updateFoodType(
-      _foodFilters.map((f) => f == _FoodFilter.veg ? 1 : 2).toList(),
-    );
+    notifier.updateFoodType(_foodFilters.toList());
     notifier.search();
   }
 
   void _syncPackageFilterToNotifier() {
     final notifier = ref.read(searchNotifierProvider.notifier);
-    notifier.updatePackageType(
-      _packageFilters.map((f) => f == _PackageFilter.monthly ? 1 : 2).toList(),
-    );
+    notifier.updatePackageType(_packageFilters.toList());
     notifier.search();
   }
 
@@ -104,6 +92,8 @@ class _JoinMessStartScreenState extends ConsumerState<JoinMessStartScreen> {
     final textTheme = Theme.of(context).textTheme;
     final searchState = ref.watch(searchNotifierProvider);
     final notifier = ref.read(searchNotifierProvider.notifier);
+    final mastersAsync = ref.watch(mastersProvider);
+    final masters = mastersAsync.valueOrNull;
 
     return PopScope(
       canPop: false,
@@ -182,47 +172,37 @@ class _JoinMessStartScreenState extends ConsumerState<JoinMessStartScreen> {
               _FilterPanel(
                 title: localizations.text('joinMess.filtersTitle'),
                 children: [
-                  _FilterSection(
-                    title: localizations.text('joinMess.foodType'),
-                    children: [
-                      _FilterPill(
-                        label: localizations.text('food.veg'),
-                        icon: Icons.eco_rounded,
-                        selected: _foodFilters.contains(_FoodFilter.veg),
-                        onSelected: () => _toggleFoodFilter(_FoodFilter.veg),
-                      ),
-                      _FilterPill(
-                        label: localizations.text('food.nonVeg'),
-                        icon: Icons.set_meal_rounded,
-                        selected: _foodFilters.contains(_FoodFilter.nonVeg),
-                        onSelected: () => _toggleFoodFilter(_FoodFilter.nonVeg),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 18),
-                  _FilterSection(
-                    title: localizations.text('joinMess.packageType'),
-                    children: [
-                      _FilterPill(
-                        label: localizations.text('addMess.packages.monthly'),
-                        icon: Icons.calendar_month_rounded,
-                        selected: _packageFilters.contains(
-                          _PackageFilter.monthly,
-                        ),
-                        onSelected: () =>
-                            _togglePackageFilter(_PackageFilter.monthly),
-                      ),
-                      _FilterPill(
-                        label: localizations.text('addMess.packages.flexible'),
-                        icon: Icons.tune_rounded,
-                        selected: _packageFilters.contains(
-                          _PackageFilter.flexible,
-                        ),
-                        onSelected: () =>
-                            _togglePackageFilter(_PackageFilter.flexible),
-                      ),
-                    ],
-                  ),
+                  if (mastersAsync.hasError)
+                    MastersErrorView(error: mastersAsync.error!)
+                  else if (masters == null)
+                    const Center(child: CircularProgressIndicator())
+                  else ...[
+                    _FilterSection(
+                      title: localizations.text('joinMess.foodType'),
+                      children: [
+                        for (final type in masters.serviceTypes)
+                          _FilterPill(
+                            label: type.name,
+                            icon: Icons.restaurant_menu_rounded,
+                            selected: _foodFilters.contains(type.id),
+                            onSelected: () => _toggleFoodFilter(type.id),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 18),
+                    _FilterSection(
+                      title: localizations.text('joinMess.packageType'),
+                      children: [
+                        for (final pkg in masters.packageTypes)
+                          _FilterPill(
+                            label: pkg.name,
+                            icon: Icons.calendar_month_rounded,
+                            selected: _packageFilters.contains(pkg.id),
+                            onSelected: () => _togglePackageFilter(pkg.id),
+                          ),
+                      ],
+                    ),
+                  ],
                 ],
               ),
               const SizedBox(height: 20),
@@ -293,7 +273,11 @@ class _JoinMessStartScreenState extends ConsumerState<JoinMessStartScreen> {
                         timingLines: mess.serviceTimings.isNotEmpty
                             ? mess.serviceTimings.map((e) {
                                 final name =
-                                    _foodTypeNames[e.foodTypeId] ??
+                                    (e.foodTypeId == null
+                                        ? null
+                                        : masters?.foodTypeName(
+                                            e.foodTypeId!,
+                                          )) ??
                                     'Unspecified';
                                 final time = e.endTime != null
                                     ? '${e.startTime}–${e.endTime}'

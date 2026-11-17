@@ -13,7 +13,9 @@ class SearchMessApiService {
     SearchMessServiceRequest request,
   ) async {
     final response = await ApiClient.instance.post(
-      '/search/search_mess',
+      // Paging is a QUERY parameter on the backend (`page`, `per_page`, default 10), not a
+      // body key.
+      '/search/search_mess?page=${request.page}',
       body: request.toJson(),
     );
 

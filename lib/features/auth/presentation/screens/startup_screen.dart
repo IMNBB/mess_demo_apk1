@@ -1,3 +1,4 @@
+import 'package:mess_demo_apk1/core/masters/masters.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mess_demo_apk1/core/auth/local_auth.dart';
@@ -44,6 +45,7 @@ class _StartupScreenState extends ConsumerState<StartupScreen> {
     try {
       final status = await const AppStatusApiService().fetch();
       final destination = PostAuthRouter.fromAppStatus(status);
+      if (mounted) prefetchMasters(ref);
       _open(destination.routeName, destination.arguments);
     } on SessionExpiredException catch (error) {
       // The session ended (refresh failed): the app shell also reacts to this event.

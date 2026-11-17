@@ -8,18 +8,18 @@ import 'package:mess_demo_apk1/features/joining_request_mess.dart/monthly_joinin
 
 final monthlyPackageRequestProvider = Provider<MonthlyPackageRequest>((ref) {
   return const MonthlyPackageRequest(
-    foodTypeId: [],
-    serviceTypeId: [],
-    serviceOfferedId: [],
+    foodTypeId: 0,
+    serviceTypeId: 0,
+    serviceOfferedId: 0,
     packageTypeId: 0,
   );
 });
 
 final flexiblePackageRequestProvider = Provider<FlexiblePackageRequest>((ref) {
   return const FlexiblePackageRequest(
-    foodTypeId: [],
-    serviceTypeId: [],
-    serviceOfferedId: [],
+    foodTypeId: 0,
+    serviceTypeId: 0,
+    serviceOfferedId: 0,
     packageTypeId: 0,
     noOfDaysRequested: 0,
     noOfCoinsRequested: 0,

@@ -2,14 +2,13 @@ import 'dart:convert';
 
 import 'package:mess_demo_apk1/core/network/api_client.dart';
 import 'package:mess_demo_apk1/core/network/api_error.dart';
-import 'package:mess_demo_apk1/features/customer_search/data/foodResponseOut.dart';
-import 'package:mess_demo_apk1/features/customer_search/data/search_mess_api_request.dart';
 import 'package:mess_demo_apk1/features/joining_request_mess.dart/monthly_joining_request.dart/data/monthly_package_request.dart';
 import 'package:mess_demo_apk1/features/joining_request_mess.dart/monthly_joining_request.dart/data/monthly_package_response.dart';
 
 class MonthlyPackageRequestApiService {
   const MonthlyPackageRequestApiService();
 
+  /// `POST /monthly_package_request/mess/{mess_id}/monthly_request` (one food type per call).
   Future<PackageRequestResponse> createRequest(
     int messId,
     MonthlyPackageRequest request,
@@ -20,11 +19,31 @@ class MonthlyPackageRequestApiService {
     );
 
     if (response.statusCode == 200) {
-      return PackageRequestResponse.fromJson(jsonDecode(response.body));
+      return PackageRequestResponse.fromJson(
+        jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>,
+      );
     }
     throw ApiException.fromResponse(
       response,
       fallback: 'Could not submit your request. Please try again later.',
+    );
+  }
+
+  /// `PATCH /monthly_package_request/requests/{request_id}/cancel` (own pending request,
+  /// before `cancel_until_at`). Not wired to a screen yet.
+  Future<PackageRequestResponse> cancelRequest(int requestId) async {
+    final response = await ApiClient.instance.patch(
+      '/monthly_package_request/requests/$requestId/cancel',
+    );
+
+    if (response.statusCode == 200) {
+      return PackageRequestResponse.fromJson(
+        jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>,
+      );
+    }
+    throw ApiException.fromResponse(
+      response,
+      fallback: 'Could not cancel your request. Please try again later.',
     );
   }
 }

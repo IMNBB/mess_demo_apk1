@@ -14,6 +14,16 @@ class PostAuthDestination {
 class PostAuthRouter {
   const PostAuthRouter._();
 
+  /// Maps a backend `next_screen` name (`owner_dashboard`, `mess_rejected`, `mess_review`)
+  /// to an existing route.
+  static String routeForNextScreen(String nextScreen) {
+    return switch (nextScreen) {
+      'owner_dashboard' => RouteConstants.ownerDashboard,
+      'mess_rejected' => RouteConstants.messRejected,
+      _ => RouteConstants.messReview,
+    };
+  }
+
   static PostAuthDestination fromStartupFlags(
     LoginUser user,
     StartupFlags flags,

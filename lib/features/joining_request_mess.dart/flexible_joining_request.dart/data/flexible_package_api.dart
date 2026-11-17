@@ -8,6 +8,7 @@ import 'package:mess_demo_apk1/features/joining_request_mess.dart/monthly_joinin
 class FlexiblePackageRequestApiService {
   const FlexiblePackageRequestApiService();
 
+  /// `POST /flexible_package_request/mess/{mess_id}/flexible_request` (one food type per call).
   Future<PackageRequestResponse> createRequest(
     int messId,
     FlexiblePackageRequest request,
@@ -18,11 +19,31 @@ class FlexiblePackageRequestApiService {
     );
 
     if (response.statusCode == 200) {
-      return PackageRequestResponse.fromJson(jsonDecode(response.body));
+      return PackageRequestResponse.fromJson(
+        jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>,
+      );
     }
     throw ApiException.fromResponse(
       response,
       fallback: 'Could not submit your request. Please try again later.',
+    );
+  }
+
+  /// `PATCH /flexible_package_request/requests/{request_id}/cancel` (own pending request,
+  /// before `cancel_until_at`). Not wired to a screen yet.
+  Future<PackageRequestResponse> cancelRequest(int requestId) async {
+    final response = await ApiClient.instance.patch(
+      '/flexible_package_request/requests/$requestId/cancel',
+    );
+
+    if (response.statusCode == 200) {
+      return PackageRequestResponse.fromJson(
+        jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>,
+      );
+    }
+    throw ApiException.fromResponse(
+      response,
+      fallback: 'Could not cancel your request. Please try again later.',
     );
   }
 }

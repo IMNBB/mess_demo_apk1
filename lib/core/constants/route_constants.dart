@@ -13,6 +13,7 @@ class RouteConstants {
   static const messReview = '/mess-review';
   static const messRejected = '/mess-rejected';
   static const ownerDashboard = '/owner-dashboard';
+  static const editMess = '/edit-mess';
   static const joinRequestPending = '/join-request-pending';
   static const customerDashboard = '/customer-dashboard';
   static const adminHome = '/admin';

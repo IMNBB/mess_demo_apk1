@@ -13,8 +13,13 @@ class DashboardTab extends StatefulWidget {
   const DashboardTab({
     required this.onOpenMesses,
     required this.onOpenActivity,
+    this.refresh,
     super.key,
   });
+
+  /// Fires when the admin comes back to this tab: the counts are reloaded (the tab is
+  /// kept alive, so `initState` alone would leave them stale after a verify/reject).
+  final Listenable? refresh;
 
   /// Opens the Messes tab on a status chip (`pending`, `verified`, `rejected`, `all`).
   final ValueChanged<String> onOpenMesses;
@@ -34,7 +39,23 @@ class _DashboardTabState extends State<DashboardTab> {
   @override
   void initState() {
     super.initState();
+    widget.refresh?.addListener(_load);
     _load();
+  }
+
+  @override
+  void didUpdateWidget(DashboardTab oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.refresh != widget.refresh) {
+      oldWidget.refresh?.removeListener(_load);
+      widget.refresh?.addListener(_load);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.refresh?.removeListener(_load);
+    super.dispose();
   }
 
   Future<void> _load() async {

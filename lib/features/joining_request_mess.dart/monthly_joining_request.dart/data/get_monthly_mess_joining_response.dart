@@ -7,16 +7,24 @@ class MonthlyRequestOwnerResponse {
     required this.userId,
     required this.messId,
     required this.user,
+    required this.foodTypeId,
+    required this.serviceTypeId,
+    required this.serviceOfferedId,
     required this.packageTypeId,
     required this.packageType,
+    required this.monthlyCoins,
+    required this.isCarryForward,
+    required this.carryForwardPoints,
+    required this.isExtendable,
+    required this.extendedDays,
     required this.status,
     required this.requestedAt,
-    required this.requestValidTill,
+    required this.expiresAt,
     required this.foodTypes,
     required this.serviceTypes,
     required this.servicesOffered,
     this.rejectionReason,
-    this.canCancelTill,
+    this.cancelUntilAt,
   });
 
   final int requestId;
@@ -25,15 +33,26 @@ class MonthlyRequestOwnerResponse {
 
   final RequestUserResponse? user;
 
+  // One request = one food type, one service offered, one service type, one package type.
+  final int foodTypeId;
+  final int serviceTypeId;
+  final int serviceOfferedId;
   final int packageTypeId;
   final PackageTypeResponse? packageType;
 
+  // Snapshot of the monthly config the request was made under.
+  final int monthlyCoins;
+  final bool isCarryForward;
+  final int carryForwardPoints;
+  final bool isExtendable;
+  final int extendedDays;
+
   final String status;
   final DateTime requestedAt;
-  final DateTime requestValidTill;
+  final DateTime expiresAt;
 
   final String? rejectionReason;
-  final DateTime? canCancelTill;
+  final DateTime? cancelUntilAt;
 
   final List<MonthlyRequestFoodTypeResponse> foodTypes;
   final List<MonthlyRequestServiceTypeResponse> serviceTypes;
@@ -49,6 +68,9 @@ class MonthlyRequestOwnerResponse {
           ? null
           : RequestUserResponse.fromJson(json['user'] as Map<String, dynamic>),
 
+      foodTypeId: json['food_type_id'] as int,
+      serviceTypeId: json['service_type_id'] as int,
+      serviceOfferedId: json['service_offered_id'] as int,
       packageTypeId: json['package_type_id'] as int,
 
       packageType: json['package_type'] == null
@@ -57,17 +79,23 @@ class MonthlyRequestOwnerResponse {
               json['package_type'] as Map<String, dynamic>,
             ),
 
+      monthlyCoins: json['monthly_coins'] as int,
+      isCarryForward: json['is_carry_forward'] as bool,
+      carryForwardPoints: json['carry_forward_points'] as int,
+      isExtendable: json['is_extendable'] as bool,
+      extendedDays: json['extended_days'] as int,
+
       status: json['status'] as String,
 
       requestedAt: DateTime.parse(json['requested_at'] as String),
 
-      requestValidTill: DateTime.parse(json['request_valid_till'] as String),
+      expiresAt: DateTime.parse(json['expires_at'] as String),
 
       rejectionReason: json['rejection_reason'] as String?,
 
-      canCancelTill: json['can_cancel_till'] == null
+      cancelUntilAt: json['cancel_until_at'] == null
           ? null
-          : DateTime.parse(json['can_cancel_till'] as String),
+          : DateTime.parse(json['cancel_until_at'] as String),
 
       foodTypes: (json['food_types'] as List<dynamic>? ?? [])
           .map(

@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mess_demo_apk1/core/constants/route_constants.dart';
 import 'package:mess_demo_apk1/core/theme/app_colors.dart';
 import 'package:mess_demo_apk1/core/widgets/layout/app_scaffold.dart';
 import 'package:mess_demo_apk1/features/joining_request_mess.dart/presentation/request_screen.dart';
 import 'package:mess_demo_apk1/features/members/presentaion/mess_members.dart';
 import 'package:mess_demo_apk1/features/owner_status/presentation/provider/future_provider.dart';
+import 'package:mess_demo_apk1/features/owner_status/presentation/screens/edit_mess_screen.dart';
 import 'package:mess_demo_apk1/preferences/appprefs.dart';
 
 class OwnerDashboardScreen extends ConsumerWidget {
@@ -63,7 +65,7 @@ class OwnerDashboardScreen extends ConsumerWidget {
                 // =========================
                 // HEADER
                 // =========================
-                _OwnerHeader(firstName: firstName, messName: mess.messName),
+                _OwnerHeader(firstName: firstName, messName: mess.name),
 
                 const SizedBox(height: 18),
 
@@ -442,19 +444,28 @@ class _QuickActionGrid extends StatelessWidget {
       }),
 
       _QuickAction(Icons.schedule_rounded, 'Timings', () {
-        // TODO
+        Navigator.of(context).pushNamed(
+          RouteConstants.editMess,
+          arguments: EditSection.timings,
+        );
       }),
 
       _QuickAction(Icons.event_busy_rounded, 'Closed days', () {
-        // TODO
+        Navigator.of(context).pushNamed(
+          RouteConstants.editMess,
+          arguments: EditSection.offDays,
+        );
       }),
 
       _QuickAction(Icons.inventory_2_rounded, 'Packages', () {
-        // TODO
+        Navigator.of(context).pushNamed(
+          RouteConstants.editMess,
+          arguments: EditSection.packages,
+        );
       }),
 
       _QuickAction(Icons.storefront_rounded, 'Mess profile', () {
-        // TODO
+        Navigator.of(context).pushNamed(RouteConstants.editMess);
       }),
     ];
 

@@ -13,6 +13,7 @@ class ApiException implements Exception {
     this.message, {
     this.statusCode,
     this.fieldErrors = const <String, String>{},
+    this.errorMessages = const <String>[],
   });
 
   final String message;
@@ -21,12 +22,16 @@ class ApiException implements Exception {
   /// First server message per field (`email`, `password`, `first_name`, `last_name`...).
   final Map<String, String> fieldErrors;
 
+  /// Every message of a 422 `errors` list, in order (empty for other errors).
+  final List<String> errorMessages;
+
   factory ApiException.fromResponse(
     http.Response response, {
     required String fallback,
   }) {
     String message = fallback;
     final fieldErrors = <String, String>{};
+    final errorMessages = <String>[];
 
     try {
       final decoded = jsonDecode(utf8.decode(response.bodyBytes));
@@ -37,6 +42,9 @@ class ApiException implements Exception {
             if (item is Map<String, dynamic>) {
               final field = item['field'];
               final text = item['message'];
+              if (text is String && text.trim().isNotEmpty) {
+                errorMessages.add(text.trim());
+              }
               if (field is String && text is String && text.trim().isNotEmpty) {
                 fieldErrors.putIfAbsent(field, () => text.trim());
               }
@@ -59,6 +67,7 @@ class ApiException implements Exception {
       message,
       statusCode: response.statusCode,
       fieldErrors: fieldErrors,
+      errorMessages: response.statusCode == 422 ? errorMessages : const [],
     );
   }
 

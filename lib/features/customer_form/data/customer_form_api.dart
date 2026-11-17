@@ -7,7 +7,7 @@ class CustomerFormApiService {
 
   Future<void> submit(CustomerFormRequest request) async {
     final response = await ApiClient.instance.post(
-      '/customer/customer_form',
+      '/customers/profile',
       body: request.toJson(),
     );
 

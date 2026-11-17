@@ -1,29 +1,44 @@
+/// Answer of the monthly and the flexible create/cancel endpoints (same shape):
+/// `request_id`, the four single ids, `status`, `requested_at`, `expires_at`,
+/// `cancel_until_at` and `rejection_reason`. Datetimes are UTC with a trailing `Z`.
 class PackageRequestResponse {
   const PackageRequestResponse({
     required this.requestId,
+    required this.foodTypeId,
+    required this.serviceOfferedId,
+    required this.serviceTypeId,
+    required this.packageTypeId,
     required this.status,
     required this.requestedAt,
-    required this.requestValidTill,
+    required this.expiresAt,
     this.rejectionReason,
-    this.canCancelTill,
+    this.cancelUntilAt,
   });
 
   final int requestId;
+  final int foodTypeId;
+  final int serviceOfferedId;
+  final int serviceTypeId;
+  final int packageTypeId;
   final String status;
   final DateTime requestedAt;
-  final DateTime requestValidTill;
+  final DateTime expiresAt;
   final String? rejectionReason;
-  final DateTime? canCancelTill;
+  final DateTime? cancelUntilAt;
 
   factory PackageRequestResponse.fromJson(Map<String, dynamic> j) =>
       PackageRequestResponse(
         requestId: j['request_id'] as int,
+        foodTypeId: j['food_type_id'] as int,
+        serviceOfferedId: j['service_offered_id'] as int,
+        serviceTypeId: j['service_type_id'] as int,
+        packageTypeId: j['package_type_id'] as int,
         status: j['status'] as String,
         requestedAt: DateTime.parse(j['requested_at'] as String),
-        requestValidTill: DateTime.parse(j['request_valid_till'] as String),
+        expiresAt: DateTime.parse(j['expires_at'] as String),
         rejectionReason: j['rejection_reason'] as String?,
-        canCancelTill: j['can_cancel_till'] == null
+        cancelUntilAt: j['cancel_until_at'] == null
             ? null
-            : DateTime.parse(j['can_cancel_till'] as String),
+            : DateTime.parse(j['cancel_until_at'] as String),
       );
 }
