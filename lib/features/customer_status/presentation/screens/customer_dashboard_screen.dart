@@ -1,4 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mess_demo_apk1/core/constants/route_constants.dart';
+import 'package:mess_demo_apk1/core/localization/app_localizations.dart';
+import 'package:mess_demo_apk1/core/localization/localization_controller.dart';
+import 'package:mess_demo_apk1/core/widgets/buttons/secondary_button.dart';
 import 'package:mess_demo_apk1/core/theme/app_colors.dart';
 import 'package:mess_demo_apk1/core/widgets/layout/app_scaffold.dart';
 import 'package:mess_demo_apk1/preferences/appprefs.dart';
@@ -64,6 +69,8 @@ class CustomerDashboardScreen extends StatelessWidget {
             const SizedBox(height: 24),
             _CountTile(label: 'Active services', value: activeCount),
             _CountTile(label: 'Pending requests', value: pendingCount),
+            const SizedBox(height: 16),
+            const _EditProfileButton(),
           ],
         ),
       ),
@@ -116,6 +123,23 @@ class _CountTile extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Opens the profile form in edit mode (it loads the saved profile and sends only changes).
+class _EditProfileButton extends ConsumerWidget {
+  const _EditProfileButton();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final localizations = AppLocalizations(ref.watch(selectedLanguageProvider));
+    return SecondaryButton(
+      label: localizations.text('customerForm.editProfile'),
+      icon: Icons.edit_rounded,
+      onPressed: () => Navigator.of(
+        context,
+      ).pushNamed(RouteConstants.customerForm, arguments: true),
     );
   }
 }

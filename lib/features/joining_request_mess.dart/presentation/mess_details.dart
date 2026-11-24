@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mess_demo_apk1/core/constants/route_constants.dart';
 import 'package:mess_demo_apk1/core/masters/masters.dart';
 import 'package:mess_demo_apk1/core/network/api_error.dart';
 import 'package:mess_demo_apk1/core/theme/app_colors.dart';
@@ -179,6 +180,7 @@ class _MessDetailScreenState extends ConsumerState<MessDetailScreen> {
     // does not stop the others; every meal reports its own result.
     final sent = <int>[];
     final failed = <int, String>{};
+    var profileMissing = false;
     for (final foodTypeId in foodTypeIds) {
       try {
         if (_isMonthly) {
@@ -209,9 +211,27 @@ class _MessDetailScreenState extends ConsumerState<MessDetailScreen> {
         // The session ended: the app goes back to sign-in, nothing more to send.
         if (mounted) setState(() => _submitting = false);
         return;
+      } on ApiException catch (e) {
+        if (e.statusCode == 403 &&
+            e.message.toLowerCase().contains('complete your profile')) {
+          // Every other meal would be refused the same way: stop and offer the profile.
+          profileMissing = true;
+          break;
+        }
+        failed[foodTypeId] = e.message;
       } catch (e) {
         failed[foodTypeId] = e.toString().replaceFirst('Exception: ', '');
       }
+    }
+
+    if (profileMissing) {
+      if (!mounted) return;
+      setState(() {
+        _submitting = false;
+        _selectedFoodTypeIds.removeAll(sent);
+      });
+      _showProfileRequired(sent: sent, failed: failed);
+      return;
     }
 
     if (!mounted) return;
@@ -220,6 +240,43 @@ class _MessDetailScreenState extends ConsumerState<MessDetailScreen> {
       _selectedFoodTypeIds.removeAll(sent); // a retry only sends the failed meals
     });
     _showResult(sent: sent, failed: failed);
+  }
+
+  /// 403 'Complete your profile first': offer the profile form; after saving it the user
+  /// is back on this page with the same selection and sends the request again.
+  void _showProfileRequired({
+    required List<int> sent,
+    required Map<int, String> failed,
+  }) {
+    final lines = <String>[
+      for (final id in sent) '${_mealName(id)}: request sent',
+      for (final entry in failed.entries)
+        '${_mealName(entry.key)}: ${entry.value}',
+      'Complete your profile first.',
+    ];
+
+    showDialog(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Profile needed'),
+        content: Text(lines.join('\n')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () {
+              Navigator.of(dialogContext).pop();
+              Navigator.of(
+                context,
+              ).pushNamed(RouteConstants.customerForm, arguments: true);
+            },
+            child: const Text('Complete profile'),
+          ),
+        ],
+      ),
+    );
   }
 
   String _mealName(int foodTypeId) {

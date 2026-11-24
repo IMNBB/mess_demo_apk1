@@ -46,7 +46,9 @@ class AppRouter {
       RouteConstants.addMessForm => AddMessFormScreen(
         initialStep: addMessInitialStep,
       ),
-      RouteConstants.customerForm => const CustomerFormScreen(),
+      RouteConstants.customerForm => CustomerFormScreen(
+        opensFromApp: settings.arguments == true,
+      ),
       RouteConstants.joinMessStart => const JoinMessStartScreen(),
       RouteConstants.messReview => const MessReviewScreen(),
       RouteConstants.messRejected => const MessRejectedScreen(),

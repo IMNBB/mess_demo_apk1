@@ -124,7 +124,7 @@ class AppLocalizations {
           'Mess name must be at least 3 characters.',
       'addMess.validation.phoneRequired': 'Please enter mobile number.',
       'addMess.validation.phoneInvalid':
-          'Enter a valid 10 digit mobile number starting with 6, 7, 8, or 9.',
+          'Enter 10 digits starting with 6, 7, 8 or 9, with no spaces.',
       'addMess.validation.addressRequired': 'Please enter full address.',
       'addMess.validation.cityRequired': 'Please enter city or area.',
       'addMess.validation.cityInvalid':
@@ -189,6 +189,10 @@ class AppLocalizations {
       'customerForm.birthDate': 'Birth date',
       'customerForm.birthDatePickerTitle': 'Select birth date',
       'customerForm.submit': 'Continue to search mess',
+      'customerForm.save': 'Save',
+      'customerForm.editProfile': 'Edit profile',
+      'customerForm.noChanges': 'No changes to save.',
+      'customerForm.birthDateFuture': 'Birth date must be before today.',
       'customerForm.validation.phoneRequired': 'Please enter mobile number.',
       'customerForm.validation.phoneInvalid':
           'Enter a valid 10 digit mobile number starting with 6, 7, 8, or 9.',
@@ -198,7 +202,7 @@ class AppLocalizations {
       'customerForm.validation.birthDateRequired':
           'Please select your birth date.',
       'customerForm.validation.safeTextInvalid':
-          'Use letters, numbers, spaces, hyphen, apostrophe, or dot only.',
+          'Use letters and spaces only (up to 100 characters).',
       'joinMess.title': 'Join a mess',
       'joinMess.subtitle':
           'You will be able to search a mess or join using a mess code in this flow.',
@@ -382,7 +386,7 @@ class AppLocalizations {
           'कृपया अपना पसंदीदा पकवान दर्ज करें।',
       'customerForm.validation.birthDateRequired': 'कृपया जन्म तिथि चुनें।',
       'customerForm.validation.safeTextInvalid':
-          'केवल अक्षर, अंक, खाली जगह, हाइफन, अपॉस्ट्रॉफी या डॉट का उपयोग करें।',
+          'केवल अक्षर और खाली जगह का उपयोग करें (अधिकतम 100 अक्षर)।',
       'joinMess.title': 'मेस से जुड़ें',
       'joinMess.subtitle':
           'इस प्रक्रिया में आप मेस खोज सकेंगे या मेस कोड से जुड़ सकेंगे।',
@@ -562,7 +566,7 @@ class AppLocalizations {
           'कृपया तुमचा आवडता पदार्थ भरा.',
       'customerForm.validation.birthDateRequired': 'कृपया जन्म तारीख निवडा.',
       'customerForm.validation.safeTextInvalid':
-          'फक्त अक्षरे, अंक, मोकळी जागा, हायफन, अपॉस्ट्रॉफी किंवा डॉट वापरा.',
+          'फक्त अक्षरे आणि मोकळी जागा वापरा (जास्तीत जास्त 100 अक्षरे).',
       'joinMess.title': 'मेसमध्ये सामील व्हा',
       'joinMess.subtitle':
           'या प्रक्रियेत तुम्ही मेस शोधू शकता किंवा मेस कोड वापरून सामील होऊ शकता.',
