@@ -22,6 +22,7 @@ class FlexibleRequestOwnerResponse {
     required this.expiresAt,
     this.rejectionReason,
     this.cancelUntilAt,
+    this.respondedAt,
   });
 
   final int requestId;
@@ -49,6 +50,9 @@ class FlexibleRequestOwnerResponse {
 
   final String? rejectionReason;
   final DateTime? cancelUntilAt;
+
+  /// When the owner decided; null while pending. `status` can also be `expired`.
+  final DateTime? respondedAt;
 
   factory FlexibleRequestOwnerResponse.fromJson(Map<String, dynamic> json) {
     return FlexibleRequestOwnerResponse(
@@ -109,6 +113,10 @@ class FlexibleRequestOwnerResponse {
       cancelUntilAt: json['cancel_until_at'] == null
           ? null
           : DateTime.parse(json['cancel_until_at'] as String),
+
+      respondedAt: json['responded_at'] == null
+          ? null
+          : DateTime.parse(json['responded_at'] as String),
     );
   }
 }

@@ -7,39 +7,51 @@ import 'package:mess_demo_apk1/features/joining_request_mess.dart/monthly_joinin
 class MonthlyRequestOwnerApiService {
   const MonthlyRequestOwnerApiService();
 
-  Future<List<MonthlyRequestOwnerResponse>> getMonthlyRequests(
-    int messId,
-  ) async {
+  /// `GET /accept/monthly_request/monthly_requests?status=&limit=&offset=` (no mess id: the mess comes from the token).
+  /// A plain array, newest first. [status] null = no filter.
+  Future<List<MonthlyRequestOwnerResponse>> getMonthlyRequests({
+    String? status,
+    int limit = 20,
+    int offset = 0,
+  }) async {
+    final query = <String, String>{
+      if (status != null) 'status': status,
+      'limit': '$limit',
+      'offset': '$offset',
+    };
     final response = await ApiClient.instance.get(
-      '/accept/monthly_request/mess/$messId/monthly_requests',
+      '/accept/monthly_request/monthly_requests?${Uri(queryParameters: query).query}',
     );
 
     if (response.statusCode == 200) {
-      final List<dynamic> data = jsonDecode(response.body);
+      final List<dynamic> data = jsonDecode(utf8.decode(response.bodyBytes));
 
       return data
-          .map(
-            (e) =>
-                MonthlyRequestOwnerResponse.fromJson(e as Map<String, dynamic>),
-          )
+          .map((e) => MonthlyRequestOwnerResponse.fromJson(e as Map<String, dynamic>))
           .toList();
     }
 
     throw ApiException.fromResponse(
       response,
-      fallback: 'Could not get monthly requests. Please try again later.',
+      fallback: 'Could not get requests. Please try again later.',
     );
   }
 
-  /// `PATCH /accept_monthly_members/joining_request/approve` with `{request_id, status: approved|rejected}`.
-  /// 404 not found, 409 already processed, 410 expired (the server message is surfaced).
-  /// No reject reason is sent yet (planned for a later phase).
-  Future<void> decideRequest(int requestId, {required bool approve}) async {
+  /// `PATCH /accept_monthly_members/joining_request/approve`. Approve sends `{request_id, status: approved}` with NO reason key;
+  /// reject sends `{request_id, status: rejected, rejection_reason}`.
+  /// 404 not found, 409 already processed, 410 expired, 422 for a bad reason.
+  Future<void> decideRequest(
+    int requestId, {
+    required bool approve,
+    String? rejectionReason,
+  }) async {
     final response = await ApiClient.instance.patch(
       '/accept_monthly_members/joining_request/approve',
       body: {
         'request_id': requestId,
         'status': approve ? 'approved' : 'rejected',
+        if (!approve && rejectionReason != null)
+          'rejection_reason': rejectionReason,
       },
     );
 

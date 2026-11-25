@@ -9,6 +9,8 @@ class PendingRequestCard extends StatelessWidget {
     required this.onAllow,
     required this.onDeny,
     this.status = 'pending',
+    this.userDetails = const [],
+    this.rejectionReason,
   });
 
   final String userName;
@@ -18,6 +20,12 @@ class PendingRequestCard extends StatelessWidget {
 
   /// Allow/Deny only show for a pending request; other rows show the status.
   final String status;
+
+  /// Short lines under the name (phone, hometown, requested time, expiry).
+  final List<String> userDetails;
+
+  /// Shown on rejected rows.
+  final String? rejectionReason;
 
   @override
   Widget build(BuildContext context) {
@@ -59,6 +67,14 @@ class PendingRequestCard extends StatelessWidget {
               ),
             ],
           ),
+
+          for (final line in userDetails) ...[
+            const SizedBox(height: 4),
+            Text(
+              line,
+              style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
+            ),
+          ],
 
           const SizedBox(height: 16),
 
@@ -106,6 +122,14 @@ class PendingRequestCard extends StatelessWidget {
             ),
 
           const SizedBox(height: 8),
+
+          if (rejectionReason != null && rejectionReason!.isNotEmpty) ...[
+            Text(
+              'Reason: $rejectionReason',
+              style: const TextStyle(color: AppColors.danger),
+            ),
+            const SizedBox(height: 8),
+          ],
 
           if (status != 'pending')
             Text(

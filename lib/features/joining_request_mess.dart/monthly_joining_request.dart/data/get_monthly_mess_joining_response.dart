@@ -25,6 +25,7 @@ class MonthlyRequestOwnerResponse {
     required this.servicesOffered,
     this.rejectionReason,
     this.cancelUntilAt,
+    this.respondedAt,
   });
 
   final int requestId;
@@ -53,6 +54,10 @@ class MonthlyRequestOwnerResponse {
 
   final String? rejectionReason;
   final DateTime? cancelUntilAt;
+
+  /// When the owner decided; null while pending. `status` can also be `expired` (a pending
+  /// request past `expires_at`).
+  final DateTime? respondedAt;
 
   final List<MonthlyRequestFoodTypeResponse> foodTypes;
   final List<MonthlyRequestServiceTypeResponse> serviceTypes;
@@ -96,6 +101,10 @@ class MonthlyRequestOwnerResponse {
       cancelUntilAt: json['cancel_until_at'] == null
           ? null
           : DateTime.parse(json['cancel_until_at'] as String),
+
+      respondedAt: json['responded_at'] == null
+          ? null
+          : DateTime.parse(json['responded_at'] as String),
 
       foodTypes: (json['food_types'] as List<dynamic>? ?? [])
           .map(
