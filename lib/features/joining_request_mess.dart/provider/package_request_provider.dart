@@ -18,7 +18,6 @@ final flexiblePackageRequestProvider = Provider<FlexiblePackageRequest>((ref) {
     serviceOfferedId: 0,
     packageTypeId: 0,
     noOfDaysRequested: 0,
-    noOfCoinsRequested: 0,
   );
 });
 

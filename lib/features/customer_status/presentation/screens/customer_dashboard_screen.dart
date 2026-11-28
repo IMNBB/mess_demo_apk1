@@ -3,94 +3,295 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mess_demo_apk1/core/constants/route_constants.dart';
 import 'package:mess_demo_apk1/core/localization/app_localizations.dart';
 import 'package:mess_demo_apk1/core/localization/localization_controller.dart';
-import 'package:mess_demo_apk1/core/widgets/buttons/secondary_button.dart';
+import 'package:mess_demo_apk1/core/masters/masters.dart';
+import 'package:mess_demo_apk1/core/network/api_error_text.dart';
 import 'package:mess_demo_apk1/core/theme/app_colors.dart';
+import 'package:mess_demo_apk1/core/widgets/buttons/primary_button.dart';
+import 'package:mess_demo_apk1/core/widgets/buttons/secondary_button.dart';
 import 'package:mess_demo_apk1/core/widgets/layout/app_scaffold.dart';
-import 'package:mess_demo_apk1/preferences/appprefs.dart';
+import 'package:mess_demo_apk1/features/auth/data/app_status_response.dart';
+import 'package:mess_demo_apk1/features/customer_requests/data/my_request.dart';
+import 'package:mess_demo_apk1/features/customer_requests/presentation/request_card.dart';
+import 'package:mess_demo_apk1/features/customer_requests/provider/my_requests_provider.dart';
 
-class CustomerDashboardScreen extends StatelessWidget {
+/// The customer home. It loads the first page of both request lists, the memberships of
+/// `/auth/app-status` and the masters, and shows one of three states: a fresh customer
+/// (welcome, Find a mess, empty wallets), a customer with live pending requests (those
+/// cards first), or a member (wallet cards first).
+class CustomerDashboardScreen extends ConsumerStatefulWidget {
   const CustomerDashboardScreen({super.key});
 
   @override
+  ConsumerState<CustomerDashboardScreen> createState() =>
+      _CustomerDashboardScreenState();
+}
+
+class _CustomerDashboardScreenState
+    extends ConsumerState<CustomerDashboardScreen> {
+  bool _redirectingToProfile = false;
+
+  Future<void> _refresh() async {
+    ref.invalidate(customerHomeProvider);
+    try {
+      await ref.read(customerHomeProvider.future);
+    } catch (_) {
+      // The error state of the screen shows it.
+    }
+  }
+
+  void _retry() {
+    ref.invalidate(mastersProvider);
+    ref.invalidate(customerHomeProvider);
+  }
+
+  /// An old account that never filled the profile: send it to the profile form (which
+  /// comes back to this home when saved).
+  void _goToProfileForm() {
+    if (_redirectingToProfile) return;
+    _redirectingToProfile = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      Navigator.of(context).pushReplacementNamed(RouteConstants.customerForm);
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final prefs = AppPreferences.instance;
-    final messName = prefs.readString(
-      key: AppPreferences.keyMessName,
-      defaultValue: 'your mess',
-    );
-    final activeCount =
-        prefs.readInt(
-          key: AppPreferences.keyActiveMembershipCount,
-          defaultValue: 0,
-        ) ??
-        0;
-    final pendingCount =
-        prefs.readInt(
-          key: AppPreferences.keyPendingRequestCount,
-          defaultValue: 0,
-        ) ??
-        0;
+    final l = AppLocalizations(ref.watch(selectedLanguageProvider));
+    final home = ref.watch(customerHomeProvider);
 
     return AppScaffold(
       showSignOut: true,
+      onRefresh: _refresh,
       child: Padding(
-        padding: const EdgeInsets.only(top: 44),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              width: 72,
-              height: 72,
-              decoration: BoxDecoration(
-                color: AppColors.primarySoft,
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: const Icon(
-                Icons.restaurant_rounded,
-                color: AppColors.primary,
-                size: 36,
-              ),
+        padding: const EdgeInsets.only(top: 40),
+        child: home.when(
+          skipLoadingOnReload: true,
+          loading: () => const Padding(
+            padding: EdgeInsets.only(top: 80),
+            child: Center(child: CircularProgressIndicator()),
+          ),
+          error: (error, _) => Padding(
+            padding: const EdgeInsets.only(top: 60),
+            child: Column(
+              children: [
+                Text(apiErrorText(error, l), textAlign: TextAlign.center),
+                const SizedBox(height: 8),
+                TextButton(
+                  onPressed: _retry,
+                  child: Text(l.text('common.retry')),
+                ),
+              ],
             ),
-            const SizedBox(height: 22),
-            Text(
-              'Your meal service is active',
-              style: Theme.of(
-                context,
-              ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              'You have an active service at $messName. Pending requests will be shown separately and will not block active meals.',
-              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                color: AppColors.textMuted,
-                height: 1.4,
-              ),
-            ),
-            const SizedBox(height: 24),
-            _CountTile(label: 'Active services', value: activeCount),
-            _CountTile(label: 'Pending requests', value: pendingCount),
-            const SizedBox(height: 16),
-            const _EditProfileButton(),
-          ],
+          ),
+          data: (data) {
+            if (!data.status.customerProfileCompleted) {
+              _goToProfileForm();
+              return const Padding(
+                padding: EdgeInsets.only(top: 80),
+                child: Center(child: CircularProgressIndicator()),
+              );
+            }
+            return _HomeContent(data: data, l: l);
+          },
         ),
       ),
     );
   }
 }
 
-class _CountTile extends StatelessWidget {
-  const _CountTile({required this.label, required this.value});
+class _HomeContent extends ConsumerWidget {
+  const _HomeContent({required this.data, required this.l});
 
-  final String label;
-  final int value;
+  final CustomerHomeData data;
+  final AppLocalizations l;
+
+  // After coming back from another screen the home loads again (a request may have been
+  // sent or cancelled there).
+  Future<void> _open(BuildContext context, WidgetRef ref, String route) async {
+    await Navigator.of(context).pushNamed(route);
+    ref.invalidate(customerHomeProvider);
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final memberships = data.memberships;
+    final pending = data.pending;
+    final recent = data.recentClosed;
+    final isMember = memberships.isNotEmpty;
+    final isFresh = !isMember && pending.isEmpty;
+    final textTheme = Theme.of(context).textTheme;
+
+    void reload() => ref.invalidate(customerHomeProvider);
+
+    Widget title(String key) => Padding(
+      padding: const EdgeInsets.only(top: 8, bottom: 12),
+      child: Text(
+        l.text(key),
+        style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+      ),
+    );
+
+    List<Widget> requestCards(List<MyRequest> requests) => [
+      for (final request in requests)
+        MyRequestCard(
+          key: ValueKey('${request.kind.name}-${request.requestId}'),
+          request: request,
+          masters: data.masters,
+          onChanged: reload,
+        ),
+    ];
+
+    final walletsSection = <Widget>[
+      title('home.walletsTitle'),
+      if (isMember)
+        for (final membership in memberships)
+          _WalletCard(
+            membership: membership,
+            masters: data.masters,
+            l: l,
+          )
+      else
+        _EmptyWalletsCard(text: l.text('home.walletsEmpty')),
+    ];
+
+    final pendingSection = <Widget>[
+      if (pending.isNotEmpty) ...[
+        title('home.pendingTitle'),
+        ...requestCards(pending),
+      ],
+    ];
+
+    final recentSection = <Widget>[
+      if (recent.isNotEmpty) ...[
+        title('home.recentTitle'),
+        ...requestCards(recent),
+      ],
+    ];
+
+    final myRequestsLink = data.requests.isEmpty
+        ? const <Widget>[]
+        : [
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: () =>
+                    _open(context, ref, RouteConstants.myRequests),
+                icon: const Icon(Icons.list_alt_rounded),
+                label: Text(
+                  l.text(
+                    isMember ? 'home.myRequests' : 'home.seeAllRequests',
+                  ),
+                ),
+              ),
+            ),
+          ];
+
+    final editProfile = SecondaryButton(
+      label: l.text('customerForm.editProfile'),
+      icon: Icons.edit_rounded,
+      onPressed: () => Navigator.of(
+        context,
+      ).pushNamed(RouteConstants.customerForm, arguments: true),
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (isFresh) ...[
+          Container(
+            width: 72,
+            height: 72,
+            decoration: BoxDecoration(
+              color: AppColors.primarySoft,
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: const Icon(
+              Icons.restaurant_rounded,
+              color: AppColors.primary,
+              size: 36,
+            ),
+          ),
+          const SizedBox(height: 22),
+          Text(
+            l.text('home.welcomeTitle'),
+            style: textTheme.headlineSmall?.copyWith(
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            l.text('home.welcomeSubtitle'),
+            style: textTheme.bodyLarge?.copyWith(
+              color: AppColors.textMuted,
+              height: 1.4,
+            ),
+          ),
+          const SizedBox(height: 22),
+          PrimaryButton(
+            label: l.text('home.findMess'),
+            icon: Icons.search_rounded,
+            onPressed: () => _open(context, ref, RouteConstants.joinMessStart),
+          ),
+          const SizedBox(height: 16),
+          ...recentSection,
+          ...walletsSection,
+          const SizedBox(height: 4),
+          ...myRequestsLink,
+        ] else if (isMember) ...[
+          Text(
+            l.text('home.title'),
+            style: textTheme.headlineSmall?.copyWith(
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 8),
+          ...walletsSection,
+          ...pendingSection,
+          ...recentSection,
+          ...myRequestsLink,
+          const SizedBox(height: 4),
+          OutlinedButton.icon(
+            onPressed: () => _open(context, ref, RouteConstants.joinMessStart),
+            icon: const Icon(Icons.search_rounded),
+            label: Text(l.text('home.findMess')),
+          ),
+        ] else ...[
+          Text(
+            l.text('home.title'),
+            style: textTheme.headlineSmall?.copyWith(
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 8),
+          ...pendingSection,
+          ...myRequestsLink,
+          ...recentSection,
+          ...walletsSection,
+          const SizedBox(height: 16),
+          OutlinedButton.icon(
+            onPressed: () => _open(context, ref, RouteConstants.joinMessStart),
+            icon: const Icon(Icons.search_rounded),
+            label: Text(l.text('home.findMess')),
+          ),
+        ],
+        const SizedBox(height: 16),
+        editProfile,
+      ],
+    );
+  }
+}
+
+class _EmptyWalletsCard extends StatelessWidget {
+  const _EmptyWalletsCard({required this.text});
+
+  final String text;
 
   @override
   Widget build(BuildContext context) {
-    final primary = Theme.of(context).colorScheme.primary;
     return Container(
       width: double.infinity,
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: AppColors.card,
         border: Border.all(color: AppColors.border),
@@ -98,27 +299,23 @@ class _CountTile extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Expanded(
-            child: Text(
-              label,
-              style: const TextStyle(fontWeight: FontWeight.w700),
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: AppColors.primarySoft,
+              borderRadius: BorderRadius.circular(AppRadius.chip),
+            ),
+            child: const Icon(
+              Icons.account_balance_wallet_outlined,
+              color: AppColors.primary,
             ),
           ),
-          const SizedBox(width: 12),
-          Container(
-            constraints: const BoxConstraints(minWidth: 32),
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(
-              color: primary.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(8),
-            ),
+          const SizedBox(width: 14),
+          Expanded(
             child: Text(
-              value.toString(),
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w800,
-                color: primary,
-              ),
+              text,
+              style: const TextStyle(color: AppColors.textMuted, height: 1.4),
             ),
           ),
         ],
@@ -127,19 +324,91 @@ class _CountTile extends StatelessWidget {
   }
 }
 
-/// Opens the profile form in edit mode (it loads the saved profile and sends only changes).
-class _EditProfileButton extends ConsumerWidget {
-  const _EditProfileButton();
+/// A wallet of an active membership: mess name, meal with an icon, package kind, service
+/// and an Active chip. No coins and no dates in this phase; tapping does nothing.
+class _WalletCard extends StatelessWidget {
+  const _WalletCard({
+    required this.membership,
+    required this.masters,
+    required this.l,
+  });
+
+  final ActiveMembership membership;
+  final Masters masters;
+  final AppLocalizations l;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final localizations = AppLocalizations(ref.watch(selectedLanguageProvider));
-    return SecondaryButton(
-      label: localizations.text('customerForm.editProfile'),
-      icon: Icons.edit_rounded,
-      onPressed: () => Navigator.of(
-        context,
-      ).pushNamed(RouteConstants.customerForm, arguments: true),
+  Widget build(BuildContext context) {
+    final foodTypeId = membership.foodTypeId;
+    final serviceOfferedId = membership.serviceOfferedId;
+    final serviceTypeId = membership.serviceTypeId;
+    final mealName = foodTypeId == null ? null : masters.foodTypeName(foodTypeId);
+    final serviceName = serviceOfferedId == null
+        ? null
+        : masters.serviceOfferedName(serviceOfferedId);
+    final serviceTypeName = serviceTypeId == null
+        ? null
+        : masters.serviceTypeName(serviceTypeId);
+    final kindLabel = membership.packageKind == 'flexible'
+        ? l.text('requests.kindFlexible')
+        : l.text('requests.kindMonthly');
+    final details = <String>[
+      kindLabel,
+      if (serviceName != null) serviceName,
+      if (serviceTypeName != null) serviceTypeName,
+    ].join(' · ');
+
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: AppColors.card,
+        border: Border.all(color: AppColors.border),
+        borderRadius: BorderRadius.circular(AppRadius.card),
+        boxShadow: AppShadows.card,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Text(
+                  membership.messName.isEmpty
+                      ? l.text('requests.unknownMess')
+                      : membership.messName,
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              StatusPill(
+                label: l.text('home.statusActive'),
+                color: AppColors.primary,
+                background: AppColors.primarySoft,
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Icon(mealIconFor(mealName), size: 20, color: AppColors.primary),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  mealName ?? '',
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(details, style: const TextStyle(color: AppColors.textMuted)),
+        ],
+      ),
     );
   }
 }

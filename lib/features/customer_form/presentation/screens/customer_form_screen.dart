@@ -192,7 +192,7 @@ class _CustomerFormScreenState extends ConsumerState<CustomerFormScreen> {
         Navigator.of(context).pop(true);
       } else {
         Navigator.of(context).pushNamedAndRemoveUntil(
-          RouteConstants.joinMessStart,
+          RouteConstants.customerDashboard,
           (route) => false,
         );
       }

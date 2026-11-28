@@ -95,211 +95,207 @@ class _JoinMessStartScreenState extends ConsumerState<JoinMessStartScreen> {
     final mastersAsync = ref.watch(mastersProvider);
     final masters = mastersAsync.valueOrNull;
 
-    return PopScope(
-      canPop: false,
-      child: AppScaffold(
-        showSignOut: true,
-        child: Padding(
-          padding: const EdgeInsets.only(top: 32),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    width: 58,
-                    height: 58,
-                    decoration: BoxDecoration(
-                      color: AppColors.primarySoft,
-                      borderRadius: BorderRadius.circular(AppRadius.card),
-                    ),
-                    child: const Icon(
-                      Icons.restaurant_rounded,
-                      color: AppColors.primary,
-                      size: 31,
-                    ),
+    return AppScaffold(
+      showBackButton: true,
+      showSignOut: true,
+      child: Padding(
+        padding: const EdgeInsets.only(top: 32),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 58,
+                  height: 58,
+                  decoration: BoxDecoration(
+                    color: AppColors.primarySoft,
+                    borderRadius: BorderRadius.circular(AppRadius.card),
                   ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          localizations.text('joinMess.title'),
-                          style: textTheme.headlineSmall?.copyWith(
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          localizations.text('joinMess.subtitle'),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: textTheme.bodyMedium?.copyWith(
-                            color: AppColors.textMuted,
-                            height: 1.35,
-                          ),
-                        ),
-                      ],
-                    ),
+                  child: const Icon(
+                    Icons.restaurant_rounded,
+                    color: AppColors.primary,
+                    size: 31,
                   ),
-                ],
-              ),
-              const SizedBox(height: 24),
-              TextField(
-                controller: _searchController,
-                textInputAction: TextInputAction.search,
-                onChanged: (_) => setState(() {}),
-                onSubmitted: _onSearchSubmitted,
-                decoration: InputDecoration(
-                  labelText: localizations.text('joinMess.searchLabel'),
-                  hintText: localizations.text('joinMess.searchHint'),
-                  prefixIcon: const Icon(Icons.search_rounded),
-                  suffixIcon: _searchController.text.trim().isEmpty
-                      ? null
-                      : IconButton(
-                          tooltip: localizations.text('joinMess.clearSearch'),
-                          icon: const Icon(Icons.close_rounded),
-                          onPressed: () {
-                            _searchController.clear();
-                            setState(() {});
-                            _onSearchSubmitted('');
-                          },
-                        ),
                 ),
-              ),
-              const SizedBox(height: 22),
-              _FilterPanel(
-                title: localizations.text('joinMess.filtersTitle'),
-                children: [
-                  if (mastersAsync.hasError)
-                    MastersErrorView(error: mastersAsync.error!)
-                  else if (masters == null)
-                    const Center(child: CircularProgressIndicator())
-                  else ...[
-                    _FilterSection(
-                      title: localizations.text('joinMess.foodType'),
-                      children: [
-                        for (final type in masters.serviceTypes)
-                          _FilterPill(
-                            label: type.name,
-                            icon: Icons.restaurant_menu_rounded,
-                            selected: _foodFilters.contains(type.id),
-                            onSelected: () => _toggleFoodFilter(type.id),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 18),
-                    _FilterSection(
-                      title: localizations.text('joinMess.packageType'),
-                      children: [
-                        for (final pkg in masters.packageTypes)
-                          _FilterPill(
-                            label: pkg.name,
-                            icon: Icons.calendar_month_rounded,
-                            selected: _packageFilters.contains(pkg.id),
-                            onSelected: () => _togglePackageFilter(pkg.id),
-                          ),
-                      ],
-                    ),
-                  ],
-                ],
-              ),
-              const SizedBox(height: 20),
-              _SearchSummary(
-                searchText: _searchController.text.trim(),
-                activeFilterCount: _foodFilters.length + _packageFilters.length,
-              ),
-              const SizedBox(height: 14),
-              Builder(
-                builder: (context) {
-                  if (searchState.isLoading) {
-                    return const Center(child: CircularProgressIndicator());
-                  }
-                  if (searchState.error != null) {
-                    return Center(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text('Something went wrong: ${searchState.error}'),
-                          const SizedBox(height: 8),
-                          TextButton(
-                            onPressed: notifier.search,
-                            child: const Text('Retry'),
-                          ),
-                        ],
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        localizations.text('joinMess.title'),
+                        style: textTheme.headlineSmall?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
-                    );
-                  }
-                  if (searchState.results.isEmpty) {
-                    return const Center(child: Text('No messes found.'));
-                  }
-                  return ListView.builder(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    itemCount:
-                        searchState.results.length +
-                        (searchState.isLoadingMore ? 1 : 0),
-                    itemBuilder: (context, index) {
-                      if (index == searchState.results.length) {
-                        return const Padding(
-                          padding: EdgeInsets.all(16),
-                          child: Center(child: CircularProgressIndicator()),
-                        );
-                      }
-                      final mess = searchState.results[index];
-                      return MessCard(
-                        name: mess.messName,
-                        area: mess.messCity,
-                        foodText: mess.foodServiceTypes.isNotEmpty
-                            ? mess.foodServiceTypes
-                                  .map((e) => e.foodServiceTypeName)
-                                  .join(', ')
-                            : 'Food type not listed',
-                        packageText: mess.packageTypes.isNotEmpty
-                            ? mess.packageTypes
-                                  .map((e) => e.packageName)
-                                  .join(', ')
-                            : 'No packages listed',
-                        // timingText: mess.serviceTimings.isNotEmpty
-                        //     ? mess.serviceTimings
-                        //           .map(
-                        //             (e) => e.endTime != null
-                        //                 ? '${e.startTime}–${e.endTime}'
-                        //                 : e.startTime,
-                        //           )
-                        //           .join(', ')
-                        //     : 'No service timings listed',
-                        timingLines: mess.serviceTimings.isNotEmpty
-                            ? mess.serviceTimings.map((e) {
-                                final name =
-                                    (e.foodTypeId == null
-                                        ? null
-                                        : masters?.foodTypeName(
-                                            e.foodTypeId!,
-                                          )) ??
-                                    'Unspecified';
-                                final time = e.endTime != null
-                                    ? '${e.startTime}–${e.endTime}'
-                                    : e.startTime;
-                                return '$name: $time';
-                              }).toList()
-                            : ['No service timings listed'],
-                        onViewDetails: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => MessDetailScreen(mess: mess),
-                            ),
-                          );
+                      const SizedBox(height: 4),
+                      Text(
+                        localizations.text('joinMess.subtitle'),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: textTheme.bodyMedium?.copyWith(
+                          color: AppColors.textMuted,
+                          height: 1.35,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 24),
+            TextField(
+              controller: _searchController,
+              textInputAction: TextInputAction.search,
+              onChanged: (_) => setState(() {}),
+              onSubmitted: _onSearchSubmitted,
+              decoration: InputDecoration(
+                labelText: localizations.text('joinMess.searchLabel'),
+                hintText: localizations.text('joinMess.searchHint'),
+                prefixIcon: const Icon(Icons.search_rounded),
+                suffixIcon: _searchController.text.trim().isEmpty
+                    ? null
+                    : IconButton(
+                        tooltip: localizations.text('joinMess.clearSearch'),
+                        icon: const Icon(Icons.close_rounded),
+                        onPressed: () {
+                          _searchController.clear();
+                          setState(() {});
+                          _onSearchSubmitted('');
                         },
-                      );
-                    },
-                  );
-                },
+                      ),
               ),
-            ],
-          ),
+            ),
+            const SizedBox(height: 22),
+            _FilterPanel(
+              title: localizations.text('joinMess.filtersTitle'),
+              children: [
+                if (mastersAsync.hasError)
+                  MastersErrorView(error: mastersAsync.error!)
+                else if (masters == null)
+                  const Center(child: CircularProgressIndicator())
+                else ...[
+                  _FilterSection(
+                    title: localizations.text('joinMess.foodType'),
+                    children: [
+                      for (final type in masters.offerableServiceTypes)
+                        _FilterPill(
+                          label: type.name,
+                          icon: Icons.restaurant_menu_rounded,
+                          selected: _foodFilters.contains(type.id),
+                          onSelected: () => _toggleFoodFilter(type.id),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 18),
+                  _FilterSection(
+                    title: localizations.text('joinMess.packageType'),
+                    children: [
+                      for (final pkg in masters.packageTypes)
+                        _FilterPill(
+                          label: pkg.name,
+                          icon: Icons.calendar_month_rounded,
+                          selected: _packageFilters.contains(pkg.id),
+                          onSelected: () => _togglePackageFilter(pkg.id),
+                        ),
+                    ],
+                  ),
+                ],
+              ],
+            ),
+            const SizedBox(height: 20),
+            _SearchSummary(
+              searchText: _searchController.text.trim(),
+              activeFilterCount: _foodFilters.length + _packageFilters.length,
+            ),
+            const SizedBox(height: 14),
+            Builder(
+              builder: (context) {
+                if (searchState.isLoading) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                if (searchState.error != null) {
+                  return Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text('Something went wrong: ${searchState.error}'),
+                        const SizedBox(height: 8),
+                        TextButton(
+                          onPressed: notifier.search,
+                          child: const Text('Retry'),
+                        ),
+                      ],
+                    ),
+                  );
+                }
+                if (searchState.results.isEmpty) {
+                  return const Center(child: Text('No messes found.'));
+                }
+                return ListView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  itemCount:
+                      searchState.results.length +
+                      (searchState.isLoadingMore ? 1 : 0),
+                  itemBuilder: (context, index) {
+                    if (index == searchState.results.length) {
+                      return const Padding(
+                        padding: EdgeInsets.all(16),
+                        child: Center(child: CircularProgressIndicator()),
+                      );
+                    }
+                    final mess = searchState.results[index];
+                    return MessCard(
+                      name: mess.messName,
+                      area: mess.messCity,
+                      foodText: mess.foodServiceTypes.isNotEmpty
+                          ? mess.foodServiceTypes
+                                .map((e) => e.foodServiceTypeName)
+                                .join(', ')
+                          : 'Food type not listed',
+                      packageText: mess.packageTypes.isNotEmpty
+                          ? mess.packageTypes
+                                .map((e) => e.packageName)
+                                .join(', ')
+                          : 'No packages listed',
+                      // timingText: mess.serviceTimings.isNotEmpty
+                      //     ? mess.serviceTimings
+                      //           .map(
+                      //             (e) => e.endTime != null
+                      //                 ? '${e.startTime}–${e.endTime}'
+                      //                 : e.startTime,
+                      //           )
+                      //           .join(', ')
+                      //     : 'No service timings listed',
+                      timingLines: mess.serviceTimings.isNotEmpty
+                          ? mess.serviceTimings.map((e) {
+                              final name =
+                                  (e.foodTypeId == null
+                                      ? null
+                                      : masters?.foodTypeName(e.foodTypeId!)) ??
+                                  'Unspecified';
+                              final time = e.endTime != null
+                                  ? '${e.startTime}–${e.endTime}'
+                                  : e.startTime;
+                              return '$name: $time';
+                            }).toList()
+                          : ['No service timings listed'],
+                      onViewDetails: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => MessDetailScreen(mess: mess),
+                          ),
+                        );
+                      },
+                    );
+                  },
+                );
+              },
+            ),
+          ],
         ),
       ),
     );

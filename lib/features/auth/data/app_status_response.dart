@@ -1,3 +1,44 @@
+/// One entry of `customer_context.active_memberships`.
+class ActiveMembership {
+  const ActiveMembership({
+    required this.messId,
+    required this.messName,
+    required this.packageKind,
+    this.memberId,
+    this.requestId,
+    this.foodTypeId,
+    this.serviceOfferedId,
+    this.serviceTypeId,
+    required this.status,
+  });
+
+  final int messId;
+  final String messName;
+
+  /// `monthly` or `flexible`.
+  final String packageKind;
+  final int? memberId;
+  final int? requestId;
+  final int? foodTypeId;
+  final int? serviceOfferedId;
+  final int? serviceTypeId;
+  final String status;
+
+  factory ActiveMembership.fromJson(Map<String, dynamic> json) {
+    return ActiveMembership(
+      messId: json['mess_id'] as int,
+      messName: json['mess_name'] as String? ?? '',
+      packageKind: json['package_kind'] as String? ?? 'monthly',
+      memberId: json['member_id'] as int?,
+      requestId: json['request_id'] as int?,
+      foodTypeId: json['food_type_id'] as int?,
+      serviceOfferedId: json['service_offered_id'] as int?,
+      serviceTypeId: json['service_type_id'] as int?,
+      status: json['status'] as String? ?? 'active',
+    );
+  }
+}
+
 /// Parsed `GET /auth/app-status` answer (only what the app needs to choose a screen).
 class AppStatusResponse {
   const AppStatusResponse({
@@ -11,6 +52,7 @@ class AppStatusResponse {
     this.customerProfileCompleted = false,
     this.activeMembershipCount = 0,
     this.pendingRequestCount = 0,
+    this.activeMemberships = const [],
   });
 
   final String role;
@@ -29,11 +71,20 @@ class AppStatusResponse {
   final int activeMembershipCount;
   final int pendingRequestCount;
 
+  /// The entries behind [activeMembershipCount] (the customer home shows them as wallets).
+  final List<ActiveMembership> activeMemberships;
+
   factory AppStatusResponse.fromJson(Map<String, dynamic> json) {
     final user = json['user'] as Map<String, dynamic>? ?? const {};
     final draft = json['owner_draft_context'] as Map<String, dynamic>?;
     final owner = json['owner_context'] as Map<String, dynamic>?;
     final customer = json['customer_context'] as Map<String, dynamic>?;
+
+    final memberships = <ActiveMembership>[
+      for (final item
+          in (customer?['active_memberships'] as List<dynamic>? ?? const []))
+        if (item is Map<String, dynamic>) ActiveMembership.fromJson(item),
+    ];
 
     return AppStatusResponse(
       role: user['role'] as String? ?? 'customer',
@@ -47,6 +98,7 @@ class AppStatusResponse {
           customer?['profile_completed'] as bool? ?? false,
       activeMembershipCount:
           (customer?['active_memberships'] as List<dynamic>?)?.length ?? 0,
+      activeMemberships: memberships,
       pendingRequestCount:
           (customer?['pending_requests'] as List<dynamic>?)?.length ?? 0,
     );

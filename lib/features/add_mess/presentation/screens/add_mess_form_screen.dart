@@ -295,7 +295,7 @@ class _AddMessFormScreenState extends ConsumerState<AddMessFormScreen> {
         _ChoiceGroup(
           title: localizations.text('addMess.options.foodType'),
           children: [
-            for (final type in _masters!.serviceTypes)
+            for (final type in _masters!.offerableServiceTypes)
               _ChoiceTile(
                 label: type.name,
                 selected: _selectedFoodTypes.contains(type.id),
@@ -936,7 +936,14 @@ class _AddMessFormScreenState extends ConsumerState<AddMessFormScreen> {
       ..addAll(_intList(options['food_type_id']));
     _selectedFoodTypes
       ..clear()
-      ..addAll(_intList(options['service_type_id']));
+      ..addAll(
+        _intList(options['service_type_id']).where(
+          // A stale customer-only Both id from the draft is never restored.
+          (id) =>
+              _masters?.offerableServiceTypes.any((item) => item.id == id) ??
+              true,
+        ),
+      );
     _selectedServiceTypes
       ..clear()
       ..addAll(_intList(options['service_offered_id']));

@@ -8,10 +8,10 @@ import 'package:mess_demo_apk1/features/auth/presentation/screens/sign_in_screen
 import 'package:mess_demo_apk1/features/auth/presentation/screens/startup_screen.dart';
 import 'package:mess_demo_apk1/features/auth/presentation/screens/sign_up_screen.dart';
 import 'package:mess_demo_apk1/features/business_choice/presentation/screens/business_choice_screen.dart';
+import 'package:mess_demo_apk1/features/customer_requests/presentation/my_requests_screen.dart';
 import 'package:mess_demo_apk1/features/customer_form/presentation/screens/customer_form_screen.dart';
 import 'package:mess_demo_apk1/features/customer_search/presenation/search_mess.dart';
 import 'package:mess_demo_apk1/features/customer_status/presentation/screens/customer_dashboard_screen.dart';
-import 'package:mess_demo_apk1/features/customer_status/presentation/screens/join_request_pending_screen.dart';
 import 'package:mess_demo_apk1/features/owner_status/presentation/screens/mess_rejected_screen.dart';
 import 'package:mess_demo_apk1/features/owner_status/presentation/screens/mess_review_screen.dart';
 import 'package:mess_demo_apk1/features/owner_status/presentation/screens/edit_mess_screen.dart';
@@ -60,6 +60,7 @@ class AppRouter {
       ),
       RouteConstants.joinRequestPending => const CustomerDashboardScreen(),
       RouteConstants.customerDashboard => const CustomerDashboardScreen(),
+      RouteConstants.myRequests => const MyRequestsScreen(),
       // Only an admin session may open the admin home; anyone else is sent through the
       // startup screen, which opens the screen that belongs to their own account.
       RouteConstants.adminHome => _isAdminSession

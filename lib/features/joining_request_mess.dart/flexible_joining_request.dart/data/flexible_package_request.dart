@@ -7,15 +7,13 @@ class FlexiblePackageRequest {
     required this.serviceOfferedId,
     required this.packageTypeId,
     required this.noOfDaysRequested,
-    required this.noOfCoinsRequested,
   });
 
   final int foodTypeId; // PositiveInt, never send 0
   final int serviceTypeId; // NonNegativeInt, 0 (Veg) is allowed
   final int serviceOfferedId; // PositiveInt
   final int packageTypeId; // must be 2 (Flexible)
-  final int noOfDaysRequested; // 1-30, validate before calling toJson
-  final int noOfCoinsRequested; // 1-15 and not more than the days
+  final int noOfDaysRequested; // 1-15, validate before calling toJson (the server sets coins = days)
 
   Map<String, dynamic> toJson() => {
     'food_type_id': foodTypeId,
@@ -23,6 +21,5 @@ class FlexiblePackageRequest {
     'service_offered_id': serviceOfferedId,
     'package_type_id': packageTypeId,
     'no_of_days_requested': noOfDaysRequested,
-    'no_of_coins_requested': noOfCoinsRequested,
   };
 }

@@ -10,6 +10,7 @@ class AppScaffold extends StatelessWidget {
     required this.child,
     this.showBackButton = false,
     this.showSignOut = false,
+    this.onRefresh,
     super.key,
   });
 
@@ -19,6 +20,9 @@ class AppScaffold extends StatelessWidget {
   /// Shows a "Sign out" button in the top-right corner (for signed-in screens).
   final bool showSignOut;
 
+  /// When set, the screen supports pull to refresh and calls this.
+  final Future<void> Function()? onRefresh;
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -26,10 +30,19 @@ class AppScaffold extends StatelessWidget {
         child: Stack(
           children: [
             Positioned.fill(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(20, 28, 20, 24),
-                child: child,
-              ),
+              child: onRefresh == null
+                  ? SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(20, 28, 20, 24),
+                      child: child,
+                    )
+                  : RefreshIndicator(
+                      onRefresh: onRefresh!,
+                      child: SingleChildScrollView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: const EdgeInsets.fromLTRB(20, 28, 20, 24),
+                        child: child,
+                      ),
+                    ),
             ),
             if (showBackButton)
               Positioned(

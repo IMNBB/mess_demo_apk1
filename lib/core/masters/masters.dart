@@ -8,8 +8,9 @@ import 'package:mess_demo_apk1/core/network/api_error_text.dart';
 import 'package:mess_demo_apk1/core/localization/app_localizations.dart';
 import 'package:mess_demo_apk1/core/localization/localization_controller.dart';
 
-/// One master row: `{id, name}`; package types also carry `code` (`monthly` / `flexible`,
-/// null for any other id).
+/// One master row: `{id, name}`; package types and service types also carry `code`
+/// (package: `monthly` / `flexible`; service: `veg` / `non_veg` / `both`; null for any
+/// other id).
 class MasterItem {
   const MasterItem({required this.id, required this.name, this.code});
 
@@ -78,6 +79,29 @@ class Masters {
   String? serviceTypeName(int id) => _nameOf(serviceTypes, id);
   String? serviceOfferedName(int id) => _nameOf(servicesOffered, id);
   String? packageTypeName(int id) => _nameOf(packageTypes, id);
+
+  /// Service types an owner or a search filter may use: Veg and Non-Veg. The customer-only
+  /// `both` choice is left out (found by code, never by id or name).
+  List<MasterItem> get offerableServiceTypes =>
+      serviceTypes.where((item) => item.code != 'both').toList();
+
+  int? get vegServiceTypeId => _serviceIdByCode('veg');
+  int? get nonVegServiceTypeId => _serviceIdByCode('non_veg');
+
+  /// The customer-only Both choice; null when the list has no such row.
+  MasterItem? get bothServiceType {
+    for (final item in serviceTypes) {
+      if (item.code == 'both') return item;
+    }
+    return null;
+  }
+
+  int? _serviceIdByCode(String code) {
+    for (final item in serviceTypes) {
+      if (item.code == code) return item.id;
+    }
+    return null;
+  }
 
   /// Monthly and Flexible are found by the server `code`. Null when the list has no such row.
   int? get monthlyPackageId => _packageIdByCode('monthly');

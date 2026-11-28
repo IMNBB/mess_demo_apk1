@@ -38,8 +38,6 @@ class PostAuthRouter {
       hasMess: flags.hasMess,
       messVerificationStatus: flags.messVerificationStatus,
       customerFormCompleted: flags.customerFormCompleted,
-      activeMembershipCount: flags.activeMembershipCount,
-      pendingRequestCount: flags.pendingRequestCount,
     );
   }
 
@@ -57,8 +55,6 @@ class PostAuthRouter {
       hasMess: status.hasMess,
       messVerificationStatus: status.messVerificationStatus,
       customerFormCompleted: status.customerProfileCompleted,
-      activeMembershipCount: status.activeMembershipCount,
-      pendingRequestCount: status.pendingRequestCount,
     );
   }
 
@@ -69,8 +65,6 @@ class PostAuthRouter {
     required bool hasMess,
     required String? messVerificationStatus,
     required bool customerFormCompleted,
-    required int activeMembershipCount,
-    required int pendingRequestCount,
   }) {
     if (hasOwnerDraft) {
       return PostAuthDestination(
@@ -97,13 +91,9 @@ class PostAuthRouter {
     if (!customerFormCompleted) {
       return const PostAuthDestination(RouteConstants.customerForm);
     }
-    if (activeMembershipCount > 0) {
-      return const PostAuthDestination(RouteConstants.customerDashboard);
-    }
-    if (pendingRequestCount > 0) {
-      return const PostAuthDestination(RouteConstants.joinRequestPending);
-    }
-    return const PostAuthDestination(RouteConstants.joinMessStart);
+    // Every customer with a complete profile lands on the home (it shows the right state
+    // itself); search is one tap away from there.
+    return const PostAuthDestination(RouteConstants.customerDashboard);
   }
 
   static int _draftStepIndex(String? step) {

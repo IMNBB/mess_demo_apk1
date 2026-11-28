@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mess_demo_apk1/core/constants/route_constants.dart';
 import 'package:mess_demo_apk1/core/masters/masters.dart';
@@ -7,7 +8,9 @@ import 'package:mess_demo_apk1/core/theme/app_colors.dart';
 import 'package:mess_demo_apk1/features/customer_search/data/flexible_package.dart';
 import 'package:mess_demo_apk1/features/customer_search/data/messOut.dart';
 import 'package:mess_demo_apk1/features/customer_search/data/monthly_package.dart';
-import 'package:mess_demo_apk1/features/customer_status/presentation/screens/customer_dashboard_screen.dart';
+import 'package:mess_demo_apk1/features/customer_requests/provider/blocked_meals.dart';
+import 'package:mess_demo_apk1/features/customer_requests/provider/my_requests_provider.dart';
+import 'package:mess_demo_apk1/features/joining_request_mess.dart/monthly_joining_request.dart/data/monthly_package_response.dart';
 import 'package:mess_demo_apk1/features/joining_request_mess.dart/flexible_joining_request.dart/data/flexible_package_api.dart';
 import 'package:mess_demo_apk1/features/joining_request_mess.dart/flexible_joining_request.dart/data/flexible_package_request.dart';
 import 'package:mess_demo_apk1/features/joining_request_mess.dart/monthly_joining_request.dart/data/monthly_package_api.dart';
@@ -31,7 +34,6 @@ class _MessDetailScreenState extends ConsumerState<MessDetailScreen> {
   int? _selectedServiceOfferedId; // single choice, from the services this mess offers
   final Set<int> _selectedFoodTypeIds = {};
   final _daysController = TextEditingController();
-  final _coinsController = TextEditingController();
   bool _submitting = false;
   String? _submitError;
 
@@ -50,13 +52,43 @@ class _MessDetailScreenState extends ConsumerState<MessDetailScreen> {
     if (widget.mess.packageTypes.length == 1) {
       _selectedPackageTypeId = widget.mess.packageTypes.first.packageTypeId;
     }
+    // Load the customer's memberships and pending requests again so the meals they
+    // already have are blocked from fresh data (the meals show normally meanwhile).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ref.invalidate(customerHomeProvider);
+    });
+  }
+
+  /// Meals the customer already has (active or pending) at any mess. Empty while the data
+  /// loads or when it failed: nothing is blocked then and the server is the final check.
+  Map<int, BlockedMeal> get _blocked {
+    final data = ref.read(customerHomeProvider).valueOrNull;
+    return data == null ? const {} : blockedMealsOf(data);
+  }
+
+  /// The selected meals without the blocked ones.
+  Set<int> get _chosenMeals {
+    final blocked = _blocked;
+    return _selectedFoodTypeIds.where((id) => !blocked.containsKey(id)).toSet();
   }
 
   @override
   void dispose() {
     _daysController.dispose();
-    _coinsController.dispose();
     super.dispose();
+  }
+
+  /// The customer-only Both choice: only when the mess offers BOTH Veg and Non-Veg and
+  /// the masters list has an item with the code `both` (found by code).
+  MasterItem? get _bothChoice {
+    final masters = _masters;
+    if (masters == null) return null;
+    final offered = widget.mess.foodVegNonVegTypes.map((t) => t.typeId).toSet();
+    final vegId = masters.vegServiceTypeId;
+    final nonVegId = masters.nonVegServiceTypeId;
+    if (vegId == null || nonVegId == null) return null;
+    if (!offered.contains(vegId) || !offered.contains(nonVegId)) return null;
+    return masters.bothServiceType;
   }
 
   bool _isPackage(int? masterId) =>
@@ -85,7 +117,7 @@ class _MessDetailScreenState extends ConsumerState<MessDetailScreen> {
 
   int get _monthlyTotalCoins {
     int total = 0;
-    for (final id in _selectedFoodTypeIds) {
+    for (final id in _chosenMeals) {
       final cfg = _monthlyConfigs.where((c) => c.foodTypeId == id);
       if (cfg.isNotEmpty) total += cfg.first.monthlyCoins;
     }
@@ -103,7 +135,6 @@ class _MessDetailScreenState extends ConsumerState<MessDetailScreen> {
     setState(() {
       _selectedPackageTypeId = packageTypeId;
       _daysController.clear();
-      _coinsController.clear();
       // A meal the mess has no package for is not available any more.
       _selectedFoodTypeIds.removeWhere((id) => !_mealAvailable(id));
       _submitError = null;
@@ -132,7 +163,7 @@ class _MessDetailScreenState extends ConsumerState<MessDetailScreen> {
   Future<void> _submit() async {
     setState(() => _submitError = null);
 
-    if (_selectedFoodTypeIds.isEmpty) {
+    if (_chosenMeals.isEmpty) {
       setState(() => _submitError = 'Select at least one meal.');
       return;
     }
@@ -156,20 +187,15 @@ class _MessDetailScreenState extends ConsumerState<MessDetailScreen> {
       return;
     }
     final packageTypeId = _selectedPackageTypeId!;
-    final foodTypeIds = _selectedFoodTypeIds.toList()..sort();
+    final foodTypeIds = _chosenMeals.toList()..sort();
 
     int? days;
-    int? coins;
     if (!_isMonthly) {
-      days = int.tryParse(_daysController.text.trim());
-      coins = int.tryParse(_coinsController.text.trim());
+      final text = _daysController.text.trim();
+      days = RegExp(r'^[0-9]+$').hasMatch(text) ? int.tryParse(text) : null;
 
-      if (days == null || days < 1 || days > 30) {
-        setState(() => _submitError = 'Days must be between 1 and 30.');
-        return;
-      }
-      if (coins == null || coins < 1 || coins > 15) {
-        setState(() => _submitError = 'Coins must be between 1 and 15.');
+      if (days == null || days < 1 || days > 15) {
+        setState(() => _submitError = 'Days must be between 1 and 15.');
         return;
       }
     }
@@ -179,12 +205,14 @@ class _MessDetailScreenState extends ConsumerState<MessDetailScreen> {
     // One request per meal (food type), sent one after the other. A failure of one meal
     // does not stop the others; every meal reports its own result.
     final sent = <int>[];
+    final sentIds = <int, int>{}; // meal -> request id (for Cancel in the result)
     final failed = <int, String>{};
     var profileMissing = false;
     for (final foodTypeId in foodTypeIds) {
       try {
+        final PackageRequestResponse created;
         if (_isMonthly) {
-          await const MonthlyPackageRequestApiService().createRequest(
+          created = await const MonthlyPackageRequestApiService().createRequest(
             widget.mess.messId,
             MonthlyPackageRequest(
               foodTypeId: foodTypeId,
@@ -194,7 +222,7 @@ class _MessDetailScreenState extends ConsumerState<MessDetailScreen> {
             ),
           );
         } else {
-          await const FlexiblePackageRequestApiService().createRequest(
+          created = await const FlexiblePackageRequestApiService().createRequest(
             widget.mess.messId,
             FlexiblePackageRequest(
               foodTypeId: foodTypeId,
@@ -202,11 +230,11 @@ class _MessDetailScreenState extends ConsumerState<MessDetailScreen> {
               serviceOfferedId: serviceOfferedId,
               packageTypeId: packageTypeId,
               noOfDaysRequested: days!,
-              noOfCoinsRequested: coins!,
             ),
           );
         }
         sent.add(foodTypeId);
+        sentIds[foodTypeId] = created.requestId;
       } on SessionExpiredException {
         // The session ended: the app goes back to sign-in, nothing more to send.
         if (mounted) setState(() => _submitting = false);
@@ -239,7 +267,7 @@ class _MessDetailScreenState extends ConsumerState<MessDetailScreen> {
       _submitting = false;
       _selectedFoodTypeIds.removeAll(sent); // a retry only sends the failed meals
     });
-    _showResult(sent: sent, failed: failed);
+    _showResult(sent: sent, sentIds: sentIds, failed: failed);
   }
 
   /// 403 'Complete your profile first': offer the profile form; after saving it the user
@@ -288,47 +316,46 @@ class _MessDetailScreenState extends ConsumerState<MessDetailScreen> {
 
   void _showResult({
     required List<int> sent,
+    required Map<int, int> sentIds,
     required Map<int, String> failed,
   }) {
-    final lines = <String>[
-      for (final id in sent) '${_mealName(id)}: request sent',
-      for (final entry in failed.entries)
-        '${_mealName(entry.key)}: ${entry.value}',
-    ];
     final allSent = failed.isEmpty;
 
     showDialog(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(
-          allSent
-              ? 'Request submitted'
-              : sent.isEmpty
-              ? 'Request failed'
-              : 'Some requests failed',
-        ),
-        content: Text(lines.join('\n')),
-        actions: [
-          TextButton(
-            onPressed: () {
-              Navigator.of(dialogContext).pop();
-              if (allSent) {
-                Navigator.of(context).pushReplacement(
-                  MaterialPageRoute(
-                    builder: (context) => CustomerDashboardScreen(),
-                  ),
-                );
-              }
-            },
-            child: const Text('OK'),
-          ),
+      barrierDismissible: false,
+      builder: (dialogContext) => _ResultDialog(
+        title: allSent
+            ? 'Request submitted'
+            : sent.isEmpty
+            ? 'Request failed'
+            : 'Some requests failed',
+        sent: [
+          for (final id in sent) (_mealName(id), sentIds[id]!),
         ],
+        failed: [
+          for (final entry in failed.entries)
+            (_mealName(entry.key), entry.value),
+        ],
+        monthly: _isMonthly,
+        onOk: () {
+          Navigator.of(dialogContext).pop();
+          // Some request may have been sent even when not all were: the home
+          // (kept below in the stack) must load again to show the new pending card.
+          ref.invalidate(customerHomeProvider);
+          if (allSent) {
+            Navigator.of(context).pushNamedAndRemoveUntil(
+              RouteConstants.customerDashboard,
+              (route) => false,
+            );
+          }
+        },
       ),
     );
   }
 
   String _summaryText() {
-    final meals = _selectedFoodTypeIds.toList()..sort();
+    final meals = _chosenMeals.toList()..sort();
     final parts = <String>[
       meals.isEmpty ? 'no meal selected' : meals.map(_mealName).join(', '),
       if (_selectedPackageTypeId != null) _packageName(_selectedPackageTypeId),
@@ -342,6 +369,10 @@ class _MessDetailScreenState extends ConsumerState<MessDetailScreen> {
       if (_selectedVegNonVegTypeIds.contains(type.typeId)) {
         parts.add(type.typeName);
       }
+    }
+    final both = _bothChoice;
+    if (both != null && _selectedVegNonVegTypeIds.contains(both.id)) {
+      parts.add(both.name);
     }
     return 'You are requesting: ${parts.join(' · ')}';
   }
@@ -359,6 +390,7 @@ class _MessDetailScreenState extends ConsumerState<MessDetailScreen> {
   Widget _buildMeals(TextTheme textTheme) {
     final foods = widget.mess.foodServices;
     final pkgName = _packageName(_selectedPackageTypeId);
+    final blocked = _blocked;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -372,7 +404,10 @@ class _MessDetailScreenState extends ConsumerState<MessDetailScreen> {
             runSpacing: 10,
             children: foods.map((food) {
               final available = _mealAvailable(food.foodTypeId);
-              final selected = _selectedFoodTypeIds.contains(food.foodTypeId);
+              final block = blocked[food.foodTypeId];
+              final selected =
+                  block == null &&
+                  _selectedFoodTypeIds.contains(food.foodTypeId);
 
               var label = food.foodTypeName;
               if (!available) {
@@ -384,10 +419,36 @@ class _MessDetailScreenState extends ConsumerState<MessDetailScreen> {
                 label = '$label (${cfg.monthlyCoins} coins)';
               }
 
+              // A meal the customer already has (active or pending, at any mess) is greyed
+              // out with a short reason under its name.
+              String? reason;
+              if (block != null) {
+                reason = block.isActive ? 'Already active' : 'Request pending';
+                final name = block.messName?.trim() ?? '';
+                if (name.isNotEmpty && name.length <= 18) {
+                  reason = '$reason at $name';
+                }
+              }
+
               return FilterChip(
-                label: Text(label),
+                label: reason == null
+                    ? Text(label)
+                    : Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(label),
+                          Text(
+                            reason,
+                            style: const TextStyle(
+                              fontSize: 11,
+                              color: AppColors.textMuted,
+                            ),
+                          ),
+                        ],
+                      ),
                 selected: selected,
-                onSelected: available
+                onSelected: available && block == null
                     ? (_) => _toggleMeal(food.foodTypeId)
                     : null,
               );
@@ -420,24 +481,18 @@ class _MessDetailScreenState extends ConsumerState<MessDetailScreen> {
           if (pkg.packageTypeId == _masters?.monthlyPackageId)
             Text('${pkg.packageName}: fixed coins for the month.', style: muted)
           else if (pkg.packageTypeId == _masters?.flexiblePackageId)
-            Text('${pkg.packageName}: choose your days and coins.', style: muted),
+            Text('${pkg.packageName}: choose how many days.', style: muted),
         if (_isFlexible) ...[
           const SizedBox(height: 12),
           TextField(
             controller: _daysController,
             keyboardType: TextInputType.number,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            maxLength: 2,
             onChanged: (_) => setState(() {}),
             decoration: const InputDecoration(
-              labelText: 'Days requested per meal (1-30)',
-            ),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _coinsController,
-            keyboardType: TextInputType.number,
-            onChanged: (_) => setState(() {}),
-            decoration: const InputDecoration(
-              labelText: 'Coins requested per meal (1-15)',
+              labelText: 'Days per meal (1-15)',
+              counterText: '',
             ),
           ),
         ],
@@ -451,9 +506,8 @@ class _MessDetailScreenState extends ConsumerState<MessDetailScreen> {
       lines.add('Total: $_monthlyTotalCoins coins');
     } else if (_isFlexible) {
       final days = int.tryParse(_daysController.text.trim());
-      final coins = int.tryParse(_coinsController.text.trim());
-      if (days != null && coins != null) {
-        lines.add('$days days, $coins coins per meal');
+      if (days != null && days >= 1 && days <= 15) {
+        lines.add('$days days, $days coins per meal');
       }
     }
 
@@ -487,6 +541,7 @@ class _MessDetailScreenState extends ConsumerState<MessDetailScreen> {
 
     final mastersAsync = ref.watch(mastersProvider);
     final masters = mastersAsync.valueOrNull;
+    ref.watch(customerHomeProvider); // blocked meals follow this data
     if (masters == null) {
       return Scaffold(
         appBar: AppBar(title: Text(mess.messName)),
@@ -552,13 +607,25 @@ class _MessDetailScreenState extends ConsumerState<MessDetailScreen> {
                 _sectionTitle(textTheme, 'Veg / Non-Veg'),
                 Wrap(
                   spacing: 10,
-                  children: mess.foodVegNonVegTypes.map((type) {
-                    return ChoiceChip(
-                      label: Text(type.typeName),
-                      selected: _selectedVegNonVegTypeIds.contains(type.typeId),
-                      onSelected: (_) => _selectVegNonVegType(type.typeId),
-                    );
-                  }).toList(),
+                  children: [
+                    for (final type in mess.foodVegNonVegTypes)
+                      ChoiceChip(
+                        label: Text(type.typeName),
+                        selected: _selectedVegNonVegTypeIds.contains(
+                          type.typeId,
+                        ),
+                        onSelected: (_) => _selectVegNonVegType(type.typeId),
+                      ),
+                    if (_bothChoice != null)
+                      ChoiceChip(
+                        label: Text(_bothChoice!.name),
+                        selected: _selectedVegNonVegTypeIds.contains(
+                          _bothChoice!.id,
+                        ),
+                        onSelected: (_) =>
+                            _selectVegNonVegType(_bothChoice!.id),
+                      ),
+                  ],
                 ),
               ],
               const SizedBox(height: 20),
@@ -590,6 +657,132 @@ class _MessDetailScreenState extends ConsumerState<MessDetailScreen> {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// The result of sending: one line per meal (sent or not sent with the server's message)
+/// and, for every request that was sent, a Cancel button so the customer can change
+/// their mind right away.
+class _ResultDialog extends ConsumerStatefulWidget {
+  const _ResultDialog({
+    required this.title,
+    required this.sent,
+    required this.failed,
+    required this.monthly,
+    required this.onOk,
+  });
+
+  final String title;
+
+  /// (meal name, request id)
+  final List<(String, int)> sent;
+
+  /// (meal name, server message)
+  final List<(String, String)> failed;
+  final bool monthly;
+  final VoidCallback onOk;
+
+  @override
+  ConsumerState<_ResultDialog> createState() => _ResultDialogState();
+}
+
+class _ResultDialogState extends ConsumerState<_ResultDialog> {
+  final Set<int> _cancelled = {};
+  final Set<int> _busy = {};
+  final Map<int, String> _errors = {};
+
+  Future<void> _cancel(int requestId) async {
+    if (_busy.contains(requestId)) return;
+    setState(() => _busy.add(requestId)); // also blocks a second tap during the confirm
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (confirmContext) => AlertDialog(
+        title: const Text('Cancel this request?'),
+        content: const Text(
+          'The owner will not see it any more. You can send a new request later.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(confirmContext).pop(false),
+            child: const Text('Keep it'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(confirmContext).pop(true),
+            child: const Text('Yes, cancel'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted) return;
+    if (confirmed != true) {
+      setState(() => _busy.remove(requestId));
+      return;
+    }
+    try {
+      if (widget.monthly) {
+        await const MonthlyPackageRequestApiService().cancelRequest(requestId);
+      } else {
+        await const FlexiblePackageRequestApiService().cancelRequest(requestId);
+      }
+      _cancelled.add(requestId);
+      _errors.remove(requestId);
+    } on ApiException catch (e) {
+      _errors[requestId] = e.message;
+    } catch (e) {
+      _errors[requestId] = e.toString().replaceFirst('Exception: ', '');
+    }
+    ref.invalidate(customerHomeProvider);
+    if (!mounted) return;
+    setState(() => _busy.remove(requestId));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(widget.title),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final (meal, requestId) in widget.sent) ...[
+              Text(
+                _cancelled.contains(requestId)
+                    ? '$meal request cancelled'
+                    : '$meal request sent',
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+              if (_errors[requestId] != null)
+                Text(
+                  _errors[requestId]!,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+              if (!_cancelled.contains(requestId))
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton(
+                    style: TextButton.styleFrom(
+                      padding: EdgeInsets.zero,
+                      minimumSize: const Size(0, 36),
+                      alignment: Alignment.centerLeft,
+                    ),
+                    onPressed: _busy.contains(requestId)
+                        ? null
+                        : () => _cancel(requestId),
+                    child: const Text('Cancel this request'),
+                  ),
+                ),
+              const SizedBox(height: 8),
+            ],
+            for (final (meal, message) in widget.failed) ...[
+              Text('$meal was not sent: $message'),
+              const SizedBox(height: 8),
+            ],
+          ],
+        ),
+      ),
+      actions: [TextButton(onPressed: widget.onOk, child: const Text('OK'))],
     );
   }
 }
