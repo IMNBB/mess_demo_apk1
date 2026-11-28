@@ -10,6 +10,12 @@ class ActiveMembership {
     this.serviceOfferedId,
     this.serviceTypeId,
     required this.status,
+    this.coinsLeft,
+    this.startDate,
+    this.endDate,
+    this.daysLeft,
+    this.activateBy,
+    this.walletStatus,
   });
 
   final int messId;
@@ -24,6 +30,25 @@ class ActiveMembership {
   final int? serviceTypeId;
   final String status;
 
+  /// Wallet fields (all optional, null when the server does not send them).
+  final int? coinsLeft;
+  final DateTime? startDate;
+
+  /// The last valid day.
+  final DateTime? endDate;
+  final int? daysLeft;
+
+  /// Monthly wallet not started yet: the last day to scan and start it.
+  final DateTime? activateBy;
+
+  /// `active` or `frozen`.
+  final String? walletStatus;
+
+  static DateTime? _date(Object? value) =>
+      value is String ? DateTime.tryParse(value) : null;
+
+  static int? _int(Object? value) => value is num ? value.toInt() : null;
+
   factory ActiveMembership.fromJson(Map<String, dynamic> json) {
     return ActiveMembership(
       messId: json['mess_id'] as int,
@@ -35,6 +60,12 @@ class ActiveMembership {
       serviceOfferedId: json['service_offered_id'] as int?,
       serviceTypeId: json['service_type_id'] as int?,
       status: json['status'] as String? ?? 'active',
+      coinsLeft: _int(json['coins_left']),
+      startDate: _date(json['start_date']),
+      endDate: _date(json['end_date']),
+      daysLeft: _int(json['days_left']),
+      activateBy: _date(json['activate_by']),
+      walletStatus: json['wallet_status'] as String?,
     );
   }
 }

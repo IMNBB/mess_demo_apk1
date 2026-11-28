@@ -290,7 +290,13 @@ class _MyRequestCardState extends ConsumerState<MyRequestCard> {
       case 'expired':
         return [
           gap,
-          Text(l.text('requests.expiredText')),
+          Text(
+            l.text(
+              request.respondedAt != null
+                  ? 'requests.packageEnded'
+                  : 'requests.expiredText',
+            ),
+          ),
           gap,
           _sendNewButton(l),
         ];

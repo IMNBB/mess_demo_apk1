@@ -147,6 +147,19 @@ class AdminUserApi {
     );
     return AdminUserDetail.fromJson(asMap(decoded));
   }
+
+  /// Blocks a mess owner's account (the owner cannot sign in).
+  Future<AdminAccountAction> block(int userId) => _act(userId, 'block');
+
+  Future<AdminAccountAction> unblock(int userId) => _act(userId, 'unblock');
+
+  Future<AdminAccountAction> _act(int userId, String action) async {
+    final json = await _patchJson(
+      '/admin/users/$userId/$action',
+      fallback: 'Could not $action this account. Please try again.',
+    );
+    return AdminAccountAction.fromJson(json);
+  }
 }
 
 /// `/admin/package-requests/{monthly|flexible}`.

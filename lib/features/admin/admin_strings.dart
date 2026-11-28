@@ -11,7 +11,6 @@ class AdminStrings {
   static const tabActivity = 'Activity';
   static const signOut = 'Sign out';
   static const comingNext = 'Coming next';
-  static const usersComingNext = 'The users list and user details are coming next.';
   static const activityComingNext =
       'Requests, wallets and transactions are coming next.';
 
@@ -92,4 +91,62 @@ class AdminStrings {
   static const pincode = 'Pincode';
   static const phone = 'Phone';
   static const couldNotRefresh = 'Could not refresh the latest details.';
+
+  // Users
+  static const searchUsersHint = 'Search by name, email or phone';
+  static const clearSearch = 'Clear search';
+  static const noUsers = 'No users found.';
+  static const userDetailTitle = 'User';
+  static const role = 'Role';
+  static const emailVerified = 'Email verified';
+  static const locked = 'Account locked';
+  static const joined = 'Joined';
+  static const yes = 'Yes';
+  static const no = 'No';
+  static const sectionProfile = 'Profile';
+  static const sectionActivity = 'Activity';
+  static const activeMonthlyWalletsShort = 'Active monthly wallets';
+  static const activeFlexibleWalletsShort = 'Active flexible wallets';
+  static const pendingMonthlyShort = 'Pending monthly requests';
+  static const pendingFlexibleShort = 'Pending flexible requests';
+  static const totalScans = 'Total scans';
+  static const sectionMemberships = 'Memberships';
+  static const noMemberships = 'No memberships';
+  static const monthly = 'Monthly';
+  static const flexible = 'Flexible';
+  static const coinsLeft = 'Coins left';
+  static const validTill = 'Valid till';
+  static const block = 'Block';
+  static const unblock = 'Unblock';
+  static const unnamedUser = 'this user';
+
+  // Users: role filter and owner account block
+  static const filterOwners = 'Owners';
+  static const filterCustomers = 'Customers';
+  static const blockedPill = 'Blocked';
+  static const sectionAccount = 'Account';
+  static const accountStatus = 'Account status';
+  static const accountActive = 'Active';
+  static const accountBlocked = 'Blocked';
+  static const blockAccount = 'Block account';
+  static const unblockAccount = 'Unblock account';
+
+  static String blockAccountTitle(bool block) =>
+      block ? 'Block account?' : 'Unblock account?';
+
+  static String blockAccountQuestion({
+    required bool block,
+    required String name,
+  }) => block
+      ? 'Block $name? They will not be able to sign in.'
+      : 'Unblock $name? They will be able to sign in again.';
+
+  static String blockTitle(bool block) => block ? 'Block member?' : 'Unblock member?';
+
+  static String blockQuestion({
+    required bool block,
+    required String name,
+    required String mess,
+    required String meal,
+  }) => '${block ? 'Block' : 'Unblock'} $name at $mess, $meal?';
 }

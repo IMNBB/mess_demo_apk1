@@ -61,7 +61,11 @@ class AdminUserDetail extends AdminUser {
     required this.pendingMonthlyRequests,
     required this.pendingFlexibleRequests,
     required this.totalScans,
+    this.memberships = const <AdminMembership>[],
   });
+
+  /// Monthly and flexible memberships of this user (empty when the server sends none).
+  final List<AdminMembership> memberships;
 
   final int activeMonthlyWallets;
   final int activeFlexibleWallets;
@@ -85,6 +89,91 @@ class AdminUserDetail extends AdminUser {
       pendingMonthlyRequests: asInt(json['pending_monthly_requests']),
       pendingFlexibleRequests: asInt(json['pending_flexible_requests']),
       totalScans: asInt(json['total_scans']),
+      memberships: [
+        for (final item in asList(json['memberships']))
+          if (item is Map<String, dynamic>) AdminMembership.fromJson(item),
+      ],
+    );
+  }
+}
+
+/// Answer of `PATCH /admin/users/{id}/block` and `/unblock`.
+class AdminAccountAction {
+  const AdminAccountAction({
+    required this.message,
+    required this.userId,
+    required this.isLocked,
+  });
+
+  final String message;
+  final int userId;
+  final bool isLocked;
+
+  factory AdminAccountAction.fromJson(Map<String, dynamic> json) {
+    return AdminAccountAction(
+      message: asString(json['message']),
+      userId: asInt(json['user_id']),
+      isLocked: asBool(json['is_locked']),
+    );
+  }
+}
+
+/// One entry of `memberships` in `GET /admin/users/{id}`.
+///
+/// [memberId] is only used for the block / unblock call and is never shown.
+class AdminMembership {
+  const AdminMembership({
+    required this.memberId,
+    required this.packageKind,
+    required this.messId,
+    required this.messName,
+    required this.foodTypeName,
+    required this.serviceOfferedName,
+    required this.serviceTypeName,
+    required this.packageTypeName,
+    required this.status,
+    required this.walletStatus,
+    required this.coinsLeft,
+    required this.endDate,
+    required this.canBlock,
+    required this.canUnblock,
+  });
+
+  final int memberId;
+
+  /// `monthly` or `flexible`.
+  final String packageKind;
+  final int messId;
+  final String messName;
+  final String foodTypeName;
+  final String serviceOfferedName;
+  final String serviceTypeName;
+  final String packageTypeName;
+  final String status;
+  final String? walletStatus;
+  final int? coinsLeft;
+  final DateTime? endDate;
+  final bool canBlock;
+  final bool canUnblock;
+
+  bool get isMonthly => packageKind == 'monthly';
+
+  factory AdminMembership.fromJson(Map<String, dynamic> json) {
+    return AdminMembership(
+      memberId: asInt(json['member_id']),
+      packageKind: asString(json['package_kind']),
+      messId: asInt(json['mess_id']),
+      messName: asString(json['mess_name']),
+      foodTypeName: asString(json['food_type_name']),
+      serviceOfferedName: asString(json['service_offered_name']),
+      serviceTypeName: asString(json['service_type_name']),
+      packageTypeName: asString(json['package_type_name']),
+      status: asString(json['status']),
+      walletStatus: asStringOrNull(json['wallet_status']),
+      coinsLeft: asIntOrNull(json['coins_left']),
+      endDate: parseDateTime(json['end_date']),
+      canBlock: asBool(json['can_block']),
+      canUnblock: asBool(json['can_unblock']),
     );
   }
 }

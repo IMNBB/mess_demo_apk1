@@ -3,6 +3,7 @@ import 'package:mess_demo_apk1/core/theme/app_colors.dart';
 import 'package:mess_demo_apk1/features/admin/admin_strings.dart';
 import 'package:mess_demo_apk1/features/admin/presentation/dashboard_tab.dart';
 import 'package:mess_demo_apk1/features/admin/presentation/messes_tab.dart';
+import 'package:mess_demo_apk1/features/admin/presentation/users_tab.dart';
 import 'package:mess_demo_apk1/features/auth/presentation/sign_out_action.dart';
 
 /// Home of an admin account: bottom navigation with Dashboard, Messes, Users and
@@ -76,10 +77,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
             refresh: _dashboardRefresh,
           ),
           MessesTab(filter: _messFilter),
-          const _ComingNextTab(
-            icon: Icons.people_alt_outlined,
-            text: AdminStrings.usersComingNext,
-          ),
+          const UsersTab(),
           const _ComingNextTab(
             icon: Icons.receipt_long_outlined,
             text: AdminStrings.activityComingNext,

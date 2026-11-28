@@ -9,6 +9,7 @@ import 'package:mess_demo_apk1/core/theme/app_colors.dart';
 import 'package:mess_demo_apk1/core/widgets/buttons/primary_button.dart';
 import 'package:mess_demo_apk1/core/widgets/buttons/secondary_button.dart';
 import 'package:mess_demo_apk1/core/widgets/layout/app_scaffold.dart';
+import 'package:mess_demo_apk1/features/admin/data/admin_json.dart' show formatDate;
 import 'package:mess_demo_apk1/features/auth/data/app_status_response.dart';
 import 'package:mess_demo_apk1/features/customer_requests/data/my_request.dart';
 import 'package:mess_demo_apk1/features/customer_requests/presentation/request_card.dart';
@@ -325,7 +326,8 @@ class _EmptyWalletsCard extends StatelessWidget {
 }
 
 /// A wallet of an active membership: mess name, meal with an icon, package kind, service
-/// and an Active chip. No coins and no dates in this phase; tapping does nothing.
+/// and an Active (or Blocked) chip, the coins left, the days left or the start hint, and
+/// the end date. A missing value is simply not shown; tapping does nothing.
 class _WalletCard extends StatelessWidget {
   const _WalletCard({
     required this.membership,
@@ -358,6 +360,20 @@ class _WalletCard extends StatelessWidget {
       if (serviceTypeName != null) serviceTypeName,
     ].join(' · ');
 
+    final coins = membership.coinsLeft;
+    final daysLeft = membership.daysLeft;
+    final activateBy = membership.activateBy;
+    final endDate = membership.endDate;
+    final blocked = membership.walletStatus == 'frozen';
+    final muted = const TextStyle(color: AppColors.textMuted);
+    final String? timeLine = daysLeft != null
+        ? l.text('home.daysLeft').replaceAll('{n}', '$daysLeft')
+        : activateBy != null
+        ? l
+              .text('home.startsAtFirstScan')
+              .replaceAll('{date}', formatDate(activateBy))
+        : null;
+
     return Container(
       width: double.infinity,
       margin: const EdgeInsets.only(bottom: 12),
@@ -386,9 +402,13 @@ class _WalletCard extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               StatusPill(
-                label: l.text('home.statusActive'),
-                color: AppColors.primary,
-                background: AppColors.primarySoft,
+                label: blocked
+                    ? l.text('home.statusBlocked')
+                    : l.text('home.statusActive'),
+                color: blocked ? AppColors.danger : AppColors.primary,
+                background: blocked
+                    ? AppColors.dangerSoft
+                    : AppColors.primarySoft,
               ),
             ],
           ),
@@ -406,7 +426,28 @@ class _WalletCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 4),
-          Text(details, style: const TextStyle(color: AppColors.textMuted)),
+          Text(details, style: muted),
+          if (coins != null) ...[
+            const SizedBox(height: 12),
+            Text(
+              l.text('home.coinsLeft').replaceAll('{n}', '$coins'),
+              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                fontWeight: FontWeight.w800,
+                color: AppColors.primary,
+              ),
+            ),
+          ],
+          if (timeLine != null) ...[
+            const SizedBox(height: 6),
+            Text(timeLine, style: const TextStyle(fontWeight: FontWeight.w600)),
+          ],
+          if (endDate != null) ...[
+            const SizedBox(height: 2),
+            Text(
+              l.text('home.validTill').replaceAll('{date}', formatDate(endDate)),
+              style: muted,
+            ),
+          ],
         ],
       ),
     );
