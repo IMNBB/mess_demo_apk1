@@ -1,20 +1,56 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:mess_demo_apk1/core/constants/route_constants.dart';
+import 'package:mess_demo_apk1/core/localization/app_localizations.dart';
+import 'package:mess_demo_apk1/core/localization/localization_controller.dart';
+import 'package:mess_demo_apk1/core/network/api_error_text.dart';
 import 'package:mess_demo_apk1/core/theme/app_colors.dart';
 import 'package:mess_demo_apk1/core/widgets/layout/app_scaffold.dart';
-import 'package:mess_demo_apk1/features/joining_request_mess.dart/presentation/request_screen.dart';
-import 'package:mess_demo_apk1/features/members/presentaion/mess_members.dart';
+import 'package:mess_demo_apk1/features/customer_search/data/form_schedule.dart';
+import 'package:mess_demo_apk1/features/customer_search/data/service_timing.dart';
+import 'package:mess_demo_apk1/features/owner_shell/provider/owner_tab_provider.dart';
+import 'package:mess_demo_apk1/features/owner_status/data/scan_summary_api.dart';
 import 'package:mess_demo_apk1/features/owner_status/presentation/provider/future_provider.dart';
-import 'package:mess_demo_apk1/features/owner_status/presentation/screens/edit_mess_screen.dart';
+import 'package:mess_demo_apk1/features/owner_status/presentation/provider/owner_home_provider.dart';
 import 'package:mess_demo_apk1/preferences/appprefs.dart';
 
+/// The owner home, the first tab of the owner shell (it has no Scaffold of its own): the
+/// greeting with the mess name, today's meals, the pending requests
+/// shortcut and the support card. The old 7-tile grid is gone: Requests, Members and Mess
+/// QR are tabs of the bar, the edit shortcuts live in the Settings tab.
+///
+/// Today's meals come from `GET /messes/me/scan-summary` (scans and active members per
+/// meal) with the timings and off days of `GET /messes/me`; the pending requests banner
+/// counts the owner's pending monthly and flexible requests.
 class OwnerDashboardScreen extends ConsumerWidget {
   const OwnerDashboardScreen({super.key});
+
+  Future<void> _refresh(WidgetRef ref) async {
+    ref.invalidate(messDetailsFutureProvider);
+    ref.invalidate(ownerScanSummaryProvider);
+    ref.invalidate(ownerPendingRequestCountProvider);
+    await Future.wait<void>([
+      ref.read(messDetailsFutureProvider.future).then((_) {}, onError: (_) {}),
+      ref.read(ownerScanSummaryProvider.future).then((_) {}, onError: (_) {}),
+      ref
+          .read(ownerPendingRequestCountProvider.future)
+          .then((_) {}, onError: (_) {}),
+    ]);
+    // Errors are shown by the error states of the screen.
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final prefs = AppPreferences.instance;
+    final l = AppLocalizations(ref.watch(selectedLanguageProvider));
+
+    // Coming back to Home (for example after deciding requests on the Requests tab)
+    // loads today's numbers again.
+    ref.listen<OwnerTab>(ownerTabProvider, (previous, next) {
+      if (next == OwnerTab.home && previous != OwnerTab.home) {
+        ref.invalidate(ownerScanSummaryProvider);
+        ref.invalidate(ownerPendingRequestCountProvider);
+      }
+    });
 
     final firstName =
         prefs.readString(
@@ -31,8 +67,11 @@ class OwnerDashboardScreen extends ConsumerWidget {
       // =========================
       loading: () {
         return const AppScaffold(
-          showSignOut: true,
-          child: Center(child: CircularProgressIndicator()),
+          embedded: true,
+          child: Padding(
+            padding: EdgeInsets.only(top: 80),
+            child: Center(child: CircularProgressIndicator()),
+          ),
         );
       },
 
@@ -41,11 +80,19 @@ class OwnerDashboardScreen extends ConsumerWidget {
       // =========================
       error: (error, stackTrace) {
         return AppScaffold(
-          showSignOut: true,
-          child: Center(
-            child: Padding(
-              padding: const EdgeInsets.all(20),
-              child: Text(error.toString(), textAlign: TextAlign.center),
+          embedded: true,
+          onRefresh: () => _refresh(ref),
+          child: Padding(
+            padding: const EdgeInsets.only(top: 60),
+            child: Column(
+              children: [
+                Text(apiErrorText(error, l), textAlign: TextAlign.center),
+                const SizedBox(height: 12),
+                TextButton(
+                  onPressed: () => ref.invalidate(messDetailsFutureProvider),
+                  child: Text(l.text('common.retry')),
+                ),
+              ],
             ),
           ),
         );
@@ -56,9 +103,10 @@ class OwnerDashboardScreen extends ConsumerWidget {
       // =========================
       data: (mess) {
         return AppScaffold(
-          showSignOut: true,
+          embedded: true,
+          onRefresh: () => _refresh(ref),
           child: Padding(
-            padding: const EdgeInsets.only(top: 20),
+            padding: const EdgeInsets.only(top: 4),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -70,17 +118,10 @@ class OwnerDashboardScreen extends ConsumerWidget {
                 const SizedBox(height: 18),
 
                 // =========================
-                // MESS STATUS
-                // =========================
-                const _MessStatusCard(),
-
-                const SizedBox(height: 18),
-
-                // =========================
                 // TODAY MEALS
                 // =========================
                 Text(
-                  'Today meals',
+                  l.text('ownerHome.todayMeals'),
                   style: Theme.of(
                     context,
                   ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
@@ -88,28 +129,9 @@ class OwnerDashboardScreen extends ConsumerWidget {
 
                 const SizedBox(height: 10),
 
-                const _TodayMealCard(
-                  icon: Icons.free_breakfast_rounded,
-                  mealName: 'Breakfast',
-                  memberCount: 18,
-                  timeLabel: '8:00 AM - 10:00 AM',
-                  statusLabel: 'Running',
-                ),
-
-                const _TodayMealCard(
-                  icon: Icons.lunch_dining_rounded,
-                  mealName: 'Lunch',
-                  memberCount: 24,
-                  timeLabel: '12:30 PM - 2:30 PM',
-                  statusLabel: 'Next',
-                ),
-
-                const _TodayMealCard(
-                  icon: Icons.dinner_dining_rounded,
-                  mealName: 'Dinner',
-                  memberCount: 20,
-                  timeLabel: '8:00 PM - 10:00 PM',
-                  statusLabel: 'Today',
+                _TodayMealsSection(
+                  timings: mess.timings,
+                  offDays: mess.offDays,
                 ),
 
                 const SizedBox(height: 8),
@@ -117,23 +139,7 @@ class OwnerDashboardScreen extends ConsumerWidget {
                 // =========================
                 // PENDING REQUESTS
                 // =========================
-                _PendingRequestsCard(requestCount: 3, messId: mess.messId),
-
-                const SizedBox(height: 18),
-
-                // =========================
-                // QUICK WORK
-                // =========================
-                Text(
-                  'Quick work',
-                  style: Theme.of(
-                    context,
-                  ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
-                ),
-
-                const SizedBox(height: 10),
-
-                _QuickActionGrid(messId: mess.messId),
+                const _PendingRequestsSection(),
 
                 const SizedBox(height: 18),
 
@@ -154,14 +160,15 @@ class OwnerDashboardScreen extends ConsumerWidget {
 // OWNER HEADER
 // ============================================================
 
-class _OwnerHeader extends StatelessWidget {
+class _OwnerHeader extends ConsumerWidget {
   const _OwnerHeader({required this.firstName, required this.messName});
 
   final String firstName;
   final String messName;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations(ref.watch(selectedLanguageProvider));
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -170,7 +177,7 @@ class _OwnerHeader extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Namaste, $firstName',
+                l.text('ownerNav.greeting').replaceAll('{name}', firstName),
                 style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                   fontWeight: FontWeight.w800,
                 ),
@@ -187,8 +194,9 @@ class _OwnerHeader extends StatelessWidget {
           ),
         ),
         IconButton.filledTonal(
-          tooltip: 'Settings',
-          onPressed: () {},
+          tooltip: l.text('ownerNav.settings'),
+          onPressed: () =>
+              ref.read(ownerTabProvider.notifier).state = OwnerTab.settings,
           icon: const Icon(Icons.settings_rounded),
         ),
       ],
@@ -197,79 +205,187 @@ class _OwnerHeader extends StatelessWidget {
 }
 
 // ============================================================
-// MESS STATUS CARD
+// TODAY MEALS (scan summary + timings + off days)
 // ============================================================
 
-class _MessStatusCard extends StatefulWidget {
-  const _MessStatusCard();
+/// The simple status of one meal today, from its timing, its off days and the IST time.
+enum _MealStatus { openNow, laterToday, closed, offToday }
 
-  @override
-  State<_MessStatusCard> createState() => _MessStatusCardState();
+const _weekdayNames = [
+  'monday',
+  'tuesday',
+  'wednesday',
+  'thursday',
+  'friday',
+  'saturday',
+  'sunday',
+];
+
+/// The current wall-clock time in India (UTC+05:30, no daylight saving), whatever the
+/// device time zone is.
+DateTime _nowIst() =>
+    DateTime.now().toUtc().add(const Duration(hours: 5, minutes: 30));
+
+/// Seconds since midnight of the server's `HH:MM:SS` (or `HH:MM`); null when unreadable.
+int? _secondsOfDay(String value) {
+  final parts = value.split(':');
+  if (parts.length < 2) return null;
+  final hour = int.tryParse(parts[0]);
+  final minute = int.tryParse(parts[1]);
+  final second = parts.length > 2 ? int.tryParse(parts[2].split('.').first) : 0;
+  if (hour == null || minute == null || second == null) return null;
+  return hour * 3600 + minute * 60 + second;
 }
 
-class _MessStatusCardState extends State<_MessStatusCard> {
-  bool _isMessOpen = true;
+/// `08:00` from the server's `08:00:00`.
+String _clock(String value) {
+  final parts = value.split(':');
+  return parts.length >= 2 ? '${parts[0]}:${parts[1]}' : value;
+}
+
+/// Same rules as the scan check of the server: an off day wins; the window includes its
+/// start and end; an end before the start is a window that crosses midnight. Null when
+/// the meal has no readable timing.
+_MealStatus? _mealStatus({
+  required int foodTypeId,
+  required ServiceTiming? timing,
+  required List<FoodSchedule> offDays,
+  required DateTime nowIst,
+}) {
+  final today = _weekdayNames[nowIst.weekday - 1];
+  final offToday = offDays.any(
+    (off) => off.foodTypeId == foodTypeId && off.offDay.toLowerCase() == today,
+  );
+  if (offToday) return _MealStatus.offToday;
+  if (timing == null) return null;
+
+  final start = _secondsOfDay(timing.startTime);
+  final end = _secondsOfDay(timing.endTime);
+  if (start == null || end == null) return null;
+  final now = nowIst.hour * 3600 + nowIst.minute * 60 + nowIst.second;
+
+  if (start <= end) {
+    if (now < start) return _MealStatus.laterToday;
+    if (now <= end) return _MealStatus.openNow;
+    return _MealStatus.closed;
+  }
+  // Crosses midnight: open from the start until midnight and from midnight to the end.
+  if (now >= start || now <= end) return _MealStatus.openNow;
+  return _MealStatus.laterToday;
+}
+
+String _statusKey(_MealStatus status) => switch (status) {
+  _MealStatus.openNow => 'ownerHome.statusOpenNow',
+  _MealStatus.laterToday => 'ownerHome.statusLaterToday',
+  _MealStatus.closed => 'ownerHome.statusClosed',
+  _MealStatus.offToday => 'ownerHome.statusOffToday',
+};
+
+IconData _mealIcon(String mealName) {
+  final name = mealName.toLowerCase();
+  if (name.contains('breakfast')) return Icons.free_breakfast_rounded;
+  if (name.contains('lunch')) return Icons.lunch_dining_rounded;
+  if (name.contains('dinner')) return Icons.dinner_dining_rounded;
+  return Icons.restaurant_rounded;
+}
+
+class _TodayMealsSection extends ConsumerWidget {
+  const _TodayMealsSection({required this.timings, required this.offDays});
+
+  final List<ServiceTiming> timings;
+  final List<FoodSchedule> offDays;
 
   @override
-  Widget build(BuildContext context) {
-    final statusColor = _isMessOpen ? AppColors.primary : AppColors.danger;
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations(ref.watch(selectedLanguageProvider));
+    final summaryAsync = ref.watch(ownerScanSummaryProvider);
 
-    final statusSoft = _isMessOpen
-        ? AppColors.primarySoft
-        : AppColors.dangerSoft;
-
-    return _Panel(
-      child: Row(
-        children: [
-          Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              color: statusSoft,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(
-              _isMessOpen
-                  ? Icons.storefront_rounded
-                  : Icons.store_mall_directory,
-              color: statusColor,
-            ),
+    return summaryAsync.when(
+      loading: () => const _Panel(
+        margin: EdgeInsets.only(bottom: 10),
+        child: Center(
+          child: Padding(
+            padding: EdgeInsets.all(8),
+            child: CircularProgressIndicator(),
           ),
-
-          const SizedBox(width: 14),
-
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  _isMessOpen ? 'Mess is open' : 'Mess is closed',
-                  style: const TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  _isMessOpen
-                      ? 'Customers can see your mess today.'
-                      : 'Customers will see closed status.',
-                  style: const TextStyle(color: AppColors.textMuted),
-                ),
-              ],
-            ),
-          ),
-
-          Switch(
-            value: _isMessOpen,
-            onChanged: (value) {
-              setState(() {
-                _isMessOpen = value;
-              });
-            },
-          ),
-        ],
+        ),
       ),
+      error: (error, _) => _Panel(
+        margin: const EdgeInsets.only(bottom: 10),
+        child: Column(
+          children: [
+            Text(apiErrorText(error, l), textAlign: TextAlign.center),
+            const SizedBox(height: 8),
+            TextButton(
+              onPressed: () => ref.invalidate(ownerScanSummaryProvider),
+              child: Text(l.text('common.retry')),
+            ),
+          ],
+        ),
+      ),
+      data: (summary) {
+        if (summary.meals.isEmpty) {
+          return _Panel(
+            margin: const EdgeInsets.only(bottom: 10),
+            child: Text(
+              l.text('ownerHome.noMeals'),
+              style: const TextStyle(color: AppColors.textMuted),
+            ),
+          );
+        }
+
+        final nowIst = _nowIst();
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Text(
+                l
+                    .text('ownerHome.totalLine')
+                    .replaceAll('{scans}', '${summary.totalScans}')
+                    .replaceAll('{members}', '${summary.totalMembersActive}'),
+                style: const TextStyle(
+                  color: AppColors.textMuted,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            for (final meal in summary.meals)
+              _mealCard(meal, nowIst, l),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _mealCard(ScanSummaryMeal meal, DateTime nowIst, AppLocalizations l) {
+    ServiceTiming? timing;
+    for (final item in timings) {
+      if (item.foodTypeId == meal.foodTypeId) {
+        timing = item;
+        break;
+      }
+    }
+    final status = _mealStatus(
+      foodTypeId: meal.foodTypeId,
+      timing: timing,
+      offDays: offDays,
+      nowIst: nowIst,
+    );
+
+    return _TodayMealCard(
+      icon: _mealIcon(meal.mealName),
+      mealName: meal.mealName,
+      countsLabel:
+          '${l.text('ownerHome.mealScans').replaceAll('{count}', '${meal.scans}')}'
+          ' | '
+          '${l.text('ownerHome.mealMembers').replaceAll('{count}', '${meal.membersActive}')}',
+      timeLabel: timing == null
+          ? null
+          : '${_clock(timing.startTime)} - ${_clock(timing.endTime)}',
+      statusLabel: status == null ? null : l.text(_statusKey(status)),
+      statusActive: status == _MealStatus.openNow,
     );
   }
 }
@@ -282,16 +398,22 @@ class _TodayMealCard extends StatelessWidget {
   const _TodayMealCard({
     required this.icon,
     required this.mealName,
-    required this.memberCount,
+    required this.countsLabel,
     required this.timeLabel,
     required this.statusLabel,
+    required this.statusActive,
   });
 
   final IconData icon;
   final String mealName;
-  final int memberCount;
-  final String timeLabel;
-  final String statusLabel;
+  final String countsLabel;
+
+  /// Null when the mess has no timing for this meal (no time is invented).
+  final String? timeLabel;
+
+  /// Null when no status can be worked out (no timing and not off today).
+  final String? statusLabel;
+  final bool statusActive;
 
   @override
   Widget build(BuildContext context) {
@@ -324,14 +446,22 @@ class _TodayMealCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 3),
                 Text(
-                  '$memberCount members | $timeLabel',
+                  countsLabel,
                   style: const TextStyle(color: AppColors.textMuted),
                 ),
+                if (timeLabel != null) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    timeLabel!,
+                    style: const TextStyle(color: AppColors.textMuted),
+                  ),
+                ],
               ],
             ),
           ),
 
-          _StatusPill(label: statusLabel),
+          if (statusLabel != null)
+            _StatusPill(label: statusLabel!, active: statusActive),
         ],
       ),
     );
@@ -342,29 +472,63 @@ class _TodayMealCard extends StatelessWidget {
 // PENDING REQUESTS
 // ============================================================
 
-class _PendingRequestsCard extends StatelessWidget {
-  const _PendingRequestsCard({
-    required this.requestCount,
-    required this.messId,
-  });
-
-  final int requestCount;
-  final int messId;
+/// The pending requests banner: hidden while loading and when there is no pending
+/// request; a small error row with Retry when the count could not be loaded.
+class _PendingRequestsSection extends ConsumerWidget {
+  const _PendingRequestsSection();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations(ref.watch(selectedLanguageProvider));
+    final countAsync = ref.watch(ownerPendingRequestCountProvider);
+
+    return countAsync.when(
+      loading: () => const SizedBox.shrink(),
+      error: (error, _) => _Panel(
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                l.text('ownerHome.pendingError'),
+                style: const TextStyle(color: AppColors.textMuted),
+              ),
+            ),
+            TextButton(
+              onPressed: () =>
+                  ref.invalidate(ownerPendingRequestCountProvider),
+              child: Text(l.text('common.retry')),
+            ),
+          ],
+        ),
+      ),
+      data: (count) => count <= 0
+          ? const SizedBox.shrink()
+          : _PendingRequestsCard(requestCount: count),
+    );
+  }
+}
+
+class _PendingRequestsCard extends ConsumerWidget {
+  const _PendingRequestsCard({required this.requestCount});
+
+  final int requestCount;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations(ref.watch(selectedLanguageProvider));
+    final title = requestCount == 1
+        ? l.text('ownerHome.pendingRequestsOne')
+        : l
+              .text('ownerHome.pendingRequests')
+              .replaceAll('{count}', '$requestCount');
     return Material(
       color: AppColors.primary,
       borderRadius: BorderRadius.circular(AppRadius.card),
       child: InkWell(
         borderRadius: BorderRadius.circular(AppRadius.card),
-        onTap: () {
-          Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (_) => PackageTypeSelector(messId: messId),
-            ),
-          );
-        },
+        // The Requests tab of the owner shell.
+        onTap: () =>
+            ref.read(ownerTabProvider.notifier).state = OwnerTab.requests,
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Row(
@@ -389,7 +553,7 @@ class _PendingRequestsCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '$requestCount new requests',
+                      title,
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 18,
@@ -398,7 +562,7 @@ class _PendingRequestsCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Check customer requests',
+                      l.text('ownerHome.pendingRequestsHint'),
                       style: TextStyle(
                         color: Colors.white.withValues(alpha: 0.82),
                       ),
@@ -408,120 +572,6 @@ class _PendingRequestsCard extends StatelessWidget {
               ),
 
               const Icon(Icons.arrow_forward_rounded, color: Colors.white),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-// ============================================================
-// QUICK ACTION GRID
-// ============================================================
-
-class _QuickActionGrid extends StatelessWidget {
-  const _QuickActionGrid({required this.messId});
-
-  final int messId;
-
-  @override
-  Widget build(BuildContext context) {
-    final actions = [
-      _QuickAction(Icons.group_rounded, 'Requests', () {
-        Navigator.of(context).push(
-          MaterialPageRoute(
-            builder: (_) => PackageTypeSelector(messId: messId),
-          ),
-        );
-      }),
-
-      _QuickAction(Icons.people_alt_rounded, 'Members', () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(builder: (_) => const MembersScreen()),
-        );
-      }),
-
-      _QuickAction(Icons.schedule_rounded, 'Timings', () {
-        Navigator.of(context).pushNamed(
-          RouteConstants.editMess,
-          arguments: EditSection.timings,
-        );
-      }),
-
-      _QuickAction(Icons.event_busy_rounded, 'Closed days', () {
-        Navigator.of(context).pushNamed(
-          RouteConstants.editMess,
-          arguments: EditSection.offDays,
-        );
-      }),
-
-      _QuickAction(Icons.inventory_2_rounded, 'Packages', () {
-        Navigator.of(context).pushNamed(
-          RouteConstants.editMess,
-          arguments: EditSection.packages,
-        );
-      }),
-
-      _QuickAction(Icons.storefront_rounded, 'Mess profile', () {
-        Navigator.of(context).pushNamed(RouteConstants.editMess);
-      }),
-    ];
-
-    return GridView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      itemCount: actions.length,
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
-        crossAxisSpacing: 10,
-        mainAxisSpacing: 10,
-        childAspectRatio: 2.25,
-      ),
-      itemBuilder: (context, index) {
-        final action = actions[index];
-
-        return _QuickActionTile(action: action);
-      },
-    );
-  }
-}
-// ============================================================
-// QUICK ACTION TILE
-// ============================================================
-
-class _QuickActionTile extends StatelessWidget {
-  const _QuickActionTile({required this.action});
-
-  final _QuickAction action;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: AppColors.card,
-      borderRadius: BorderRadius.circular(AppRadius.card),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(AppRadius.card),
-        onTap: action.onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          decoration: BoxDecoration(
-            border: Border.all(color: AppColors.border),
-            borderRadius: BorderRadius.circular(AppRadius.card),
-          ),
-          child: Row(
-            children: [
-              Icon(action.icon, color: AppColors.primary, size: 22),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  action.label,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontWeight: FontWeight.w800),
-                ),
-              ),
             ],
           ),
         ),
@@ -588,37 +638,29 @@ class _Panel extends StatelessWidget {
 // ============================================================
 
 class _StatusPill extends StatelessWidget {
-  const _StatusPill({required this.label});
+  const _StatusPill({required this.label, this.active = true});
 
   final String label;
+
+  /// Green for a meal open now; grey otherwise.
+  final bool active;
 
   @override
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: AppColors.primarySoft,
+        color: active ? AppColors.primarySoft : AppColors.border,
         borderRadius: BorderRadius.circular(AppRadius.chip),
       ),
       child: Text(
         label,
-        style: const TextStyle(
-          color: AppColors.primary,
+        style: TextStyle(
+          color: active ? AppColors.primary : AppColors.textMuted,
           fontSize: 12,
           fontWeight: FontWeight.w800,
         ),
       ),
     );
   }
-}
-
-// ============================================================
-// QUICK ACTION MODEL
-// ============================================================
-class _QuickAction {
-  const _QuickAction(this.icon, this.label, this.onTap);
-
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
 }

@@ -11,11 +11,15 @@ import 'package:mess_demo_apk1/features/business_choice/presentation/screens/bus
 import 'package:mess_demo_apk1/features/customer_requests/presentation/my_requests_screen.dart';
 import 'package:mess_demo_apk1/features/customer_form/presentation/screens/customer_form_screen.dart';
 import 'package:mess_demo_apk1/features/customer_search/presenation/search_mess.dart';
-import 'package:mess_demo_apk1/features/customer_status/presentation/screens/customer_dashboard_screen.dart';
+import 'package:mess_demo_apk1/features/owner_qr/presentation/owner_qr_screen.dart';
+import 'package:mess_demo_apk1/features/scan/presentation/scan_screen.dart';
+import 'package:mess_demo_apk1/features/wallets/presentation/my_wallets_screen.dart';
+import 'package:mess_demo_apk1/features/wallets/presentation/wallet_detail_screen.dart';
+import 'package:mess_demo_apk1/features/customer_shell/presentation/customer_shell_screen.dart';
 import 'package:mess_demo_apk1/features/owner_status/presentation/screens/mess_rejected_screen.dart';
 import 'package:mess_demo_apk1/features/owner_status/presentation/screens/mess_review_screen.dart';
 import 'package:mess_demo_apk1/features/owner_status/presentation/screens/edit_mess_screen.dart';
-import 'package:mess_demo_apk1/features/owner_status/presentation/screens/owner_dashboard_screen.dart';
+import 'package:mess_demo_apk1/features/owner_shell/presentation/owner_shell_screen.dart';
 import 'package:mess_demo_apk1/features/onboarding/presentation/screens/welcome_screen.dart';
 import 'package:mess_demo_apk1/preferences/appprefs.dart';
 
@@ -52,15 +56,23 @@ class AppRouter {
       RouteConstants.joinMessStart => const JoinMessStartScreen(),
       RouteConstants.messReview => const MessReviewScreen(),
       RouteConstants.messRejected => const MessRejectedScreen(),
-      RouteConstants.ownerDashboard => const OwnerDashboardScreen(),
+      RouteConstants.ownerDashboard => const OwnerShellScreen(),
       RouteConstants.editMess => EditMessScreen(
         section: settings.arguments is EditSection
             ? settings.arguments! as EditSection
             : EditSection.basic,
       ),
-      RouteConstants.joinRequestPending => const CustomerDashboardScreen(),
-      RouteConstants.customerDashboard => const CustomerDashboardScreen(),
+      RouteConstants.joinRequestPending => const CustomerShellScreen(),
+      RouteConstants.customerDashboard => const CustomerShellScreen(),
       RouteConstants.myRequests => const MyRequestsScreen(),
+      RouteConstants.ownerQr => const OwnerQrScreen(),
+      RouteConstants.scan => const ScanScreen(),
+      RouteConstants.myWallets => const MyWalletsScreen(),
+      // Without its argument the detail has nothing to show: the list instead.
+      RouteConstants.walletDetail =>
+        settings.arguments is WalletDetailArgs
+            ? WalletDetailScreen(args: settings.arguments! as WalletDetailArgs)
+            : const MyWalletsScreen(),
       // Only an admin session may open the admin home; anyone else is sent through the
       // startup screen, which opens the screen that belongs to their own account.
       RouteConstants.adminHome => _isAdminSession

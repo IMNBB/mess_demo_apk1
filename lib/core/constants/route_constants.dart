@@ -17,5 +17,9 @@ class RouteConstants {
   static const joinRequestPending = '/join-request-pending';
   static const customerDashboard = '/customer-dashboard';
   static const myRequests = '/my-requests';
+  static const scan = '/scan';
+  static const myWallets = '/my-wallets';
+  static const walletDetail = '/wallet-detail';
+  static const ownerQr = '/owner-qr';
   static const adminHome = '/admin';
 }

@@ -1,6 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- The app talks to the Messwala backend over the network (also needed in release builds). -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- The camera scans the mess QR code. -->
+    <uses-permission android:name="android.permission.CAMERA"/>
+    <uses-feature android:name="android.hardware.camera" android:required="false"/>
     <application
         android:label="mess_demo_apk1"
         android:allowBackup="false"

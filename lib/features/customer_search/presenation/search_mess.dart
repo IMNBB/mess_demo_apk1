@@ -11,7 +11,10 @@ import 'package:mess_demo_apk1/features/joining_request_mess.dart/presentation/m
 // NOTE: replace 'your_app' above with your actual package name from pubspec.yaml
 
 class JoinMessStartScreen extends ConsumerStatefulWidget {
-  const JoinMessStartScreen({super.key});
+  const JoinMessStartScreen({super.key, this.embedded = false});
+
+  /// True when shown as the Search tab of the customer shell (no back or sign-out button, no own Scaffold).
+  final bool embedded;
 
   @override
   ConsumerState<JoinMessStartScreen> createState() =>
@@ -96,10 +99,11 @@ class _JoinMessStartScreenState extends ConsumerState<JoinMessStartScreen> {
     final masters = mastersAsync.valueOrNull;
 
     return AppScaffold(
-      showBackButton: true,
-      showSignOut: true,
+      showBackButton: !widget.embedded,
+      embedded: widget.embedded,
+      showSignOut: !widget.embedded,
       child: Padding(
-        padding: const EdgeInsets.only(top: 32),
+        padding: EdgeInsets.only(top: widget.embedded ? 4 : 32),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

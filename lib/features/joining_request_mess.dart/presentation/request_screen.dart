@@ -43,9 +43,17 @@ class _Pager<T> {
 class PackageTypeSelector extends ConsumerStatefulWidget {
   /// [messId] is not needed by the list calls any more (the mess comes from the token); it
   /// stays so the existing call sites keep working.
-  const PackageTypeSelector({super.key, required this.messId});
+  const PackageTypeSelector({
+    super.key,
+    this.messId = 0,
+    this.embedded = false,
+  });
 
   final int messId;
+
+  /// True when shown as the Requests tab of the owner shell (own title row instead of an
+  /// AppBar, no own Scaffold).
+  final bool embedded;
 
   @override
   ConsumerState<PackageTypeSelector> createState() =>
@@ -315,9 +323,7 @@ class _PackageTypeSelectorState extends ConsumerState<PackageTypeSelector> {
   Widget build(BuildContext context) {
     final monthlyTab = _selectedIndex == 0;
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Requests')),
-      body: Padding(
+    final body = Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -390,7 +396,31 @@ class _PackageTypeSelectorState extends ConsumerState<PackageTypeSelector> {
             ),
           ],
         ),
-      ),
+      );
+
+    if (widget.embedded) {
+      return SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+              child: Text(
+                _l.text('ownerNav.requests'),
+                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+            Expanded(child: body),
+          ],
+        ),
+      );
+    }
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Requests')),
+      body: body,
     );
   }
 

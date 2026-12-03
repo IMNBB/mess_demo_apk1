@@ -758,21 +758,6 @@ class _ResultDialogState extends ConsumerState<_ResultDialog> {
                   _errors[requestId]!,
                   style: TextStyle(color: Theme.of(context).colorScheme.error),
                 ),
-              if (!_cancelled.contains(requestId))
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: TextButton(
-                    style: TextButton.styleFrom(
-                      padding: EdgeInsets.zero,
-                      minimumSize: const Size(0, 36),
-                      alignment: Alignment.centerLeft,
-                    ),
-                    onPressed: _busy.contains(requestId)
-                        ? null
-                        : () => _cancel(requestId),
-                    child: const Text('Cancel this request'),
-                  ),
-                ),
               const SizedBox(height: 8),
             ],
             for (final (meal, message) in widget.failed) ...[
@@ -782,7 +767,17 @@ class _ResultDialogState extends ConsumerState<_ResultDialog> {
           ],
         ),
       ),
-      actions: [TextButton(onPressed: widget.onOk, child: const Text('OK'))],
+      actions: [
+        for (final (_, requestId) in widget.sent)
+          if (!_cancelled.contains(requestId))
+            TextButton(
+              onPressed: _busy.contains(requestId)
+                  ? null
+                  : () => _cancel(requestId),
+              child: const Text('Cancel this request'),
+            ),
+        TextButton(onPressed: widget.onOk, child: const Text('OK')),
+      ],
     );
   }
 }

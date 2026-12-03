@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:mess_demo_apk1/core/constants/route_constants.dart';
+import 'package:mess_demo_apk1/features/customer_shell/provider/customer_tab_provider.dart';
 import 'package:mess_demo_apk1/core/localization/app_localizations.dart';
 import 'package:mess_demo_apk1/core/localization/localization_controller.dart';
 import 'package:mess_demo_apk1/core/masters/masters.dart';
@@ -313,8 +313,9 @@ class _MyRequestCardState extends ConsumerState<MyRequestCard> {
     return Align(
       alignment: Alignment.centerLeft,
       child: FilledButton.icon(
-        onPressed: () =>
-            Navigator.of(context).pushNamed(RouteConstants.joinMessStart),
+        // Find a mess is the Search tab of the customer shell (never a second copy).
+        onPressed: () => ref.read(customerTabProvider.notifier).state =
+            CustomerTab.search,
         icon: const Icon(Icons.search_rounded),
         label: Text(l.text('requests.sendNew')),
       ),

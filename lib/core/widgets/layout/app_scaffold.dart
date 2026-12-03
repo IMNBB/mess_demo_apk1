@@ -11,10 +11,16 @@ class AppScaffold extends StatelessWidget {
     this.showBackButton = false,
     this.showSignOut = false,
     this.onRefresh,
+    this.embedded = false,
     super.key,
   });
 
   final Widget child;
+
+  /// True when the screen body is shown inside another Scaffold (a tab of the customer
+  /// shell): no second Scaffold is built and extra room is left at the bottom for the
+  /// floating Scan button.
+  final bool embedded;
   final bool showBackButton;
 
   /// Shows a "Sign out" button in the top-right corner (for signed-in screens).
@@ -25,21 +31,21 @@ class AppScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: SafeArea(
+    final contentPadding = EdgeInsets.fromLTRB(20, 28, 20, embedded ? 96 : 24);
+    final body = SafeArea(
         child: Stack(
           children: [
             Positioned.fill(
               child: onRefresh == null
                   ? SingleChildScrollView(
-                      padding: const EdgeInsets.fromLTRB(20, 28, 20, 24),
+                      padding: contentPadding,
                       child: child,
                     )
                   : RefreshIndicator(
                       onRefresh: onRefresh!,
                       child: SingleChildScrollView(
                         physics: const AlwaysScrollableScrollPhysics(),
-                        padding: const EdgeInsets.fromLTRB(20, 28, 20, 24),
+                        padding: contentPadding,
                         child: child,
                       ),
                     ),
@@ -106,7 +112,7 @@ class AppScaffold extends StatelessWidget {
               ),
           ],
         ),
-      ),
-    );
+      );
+    return embedded ? body : Scaffold(body: body);
   }
 }

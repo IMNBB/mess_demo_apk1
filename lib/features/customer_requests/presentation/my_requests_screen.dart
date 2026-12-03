@@ -22,7 +22,10 @@ const _statusFilters = <(String, String?)>[
 
 /// "My requests": a Monthly and a Flexible tab, each with status chips and Load more.
 class MyRequestsScreen extends ConsumerStatefulWidget {
-  const MyRequestsScreen({super.key});
+  const MyRequestsScreen({super.key, this.embedded = false});
+
+  /// True when shown as the My mess tab of the customer shell (no back button, no own Scaffold).
+  final bool embedded;
 
   @override
   ConsumerState<MyRequestsScreen> createState() => _MyRequestsScreenState();
@@ -43,10 +46,11 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
     final masters = ref.watch(mastersProvider).valueOrNull;
 
     return AppScaffold(
-      showBackButton: true,
+      showBackButton: !widget.embedded,
+      embedded: widget.embedded,
       onRefresh: notifier.reload,
       child: Padding(
-        padding: const EdgeInsets.only(top: 40),
+        padding: EdgeInsets.only(top: widget.embedded ? 4 : 40),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

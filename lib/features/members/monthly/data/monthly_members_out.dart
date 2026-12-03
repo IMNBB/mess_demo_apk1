@@ -12,6 +12,18 @@ class MessMemberOut {
     required this.isExtendible,
     required this.extended_days,
     required this.carry_forward_points,
+    this.memberId,
+    this.memberName,
+    this.memberPhone,
+    this.coinsLeft,
+    this.daysLeft,
+    this.lastValidDay,
+    this.joinedDate,
+    this.status,
+    this.foodTypeName,
+    this.serviceOfferedName,
+    this.serviceTypeName,
+    this.packageTypeName,
   });
 
   final int user_id;
@@ -28,6 +40,32 @@ class MessMemberOut {
   final int extended_days;
   final int carry_forward_points;
 
+  // Phase 10 owner-list fields (all optional: a missing key is null).
+  /// The member row id.
+  final int? memberId;
+  final String? memberName;
+  final String? memberPhone;
+
+  /// The live wallet balance (same value as `total_coins`).
+  final int? coinsLeft;
+
+  /// Days left, inclusive of today, counted to [lastValidDay]; null when the wallet has
+  /// no end date yet (not started) or cannot be read.
+  final int? daysLeft;
+
+  /// The wallet's expiry date (grace days included), else its end date.
+  final DateTime? lastValidDay;
+
+  /// The member row's join date; null when the server did not send it.
+  final DateTime? joinedDate;
+
+  /// The member's status: `active`, `frozen` or `expired`.
+  final String? status;
+  final String? foodTypeName;
+  final String? serviceOfferedName;
+  final String? serviceTypeName;
+  final String? packageTypeName;
+
   factory MessMemberOut.fromJson(Map<String, dynamic> json) {
     return MessMemberOut(
       user_id: json["user_id"] as int,
@@ -37,14 +75,31 @@ class MessMemberOut {
       package_type: json["package_type_id"] as int,
       start_date: _date(json["start_date"]),
       end_date: _date(json["end_date"]),
-      total_coins: json["total_coins"] as int?,
-      is_carry_forward: json["is_carry_forward"] as bool,
-      isExtendible: json["is_extendible"] as bool,
-      extended_days: json["extended_days"] as int,
-      carry_forward_points: json["carry_forward_points"] as int,
+      total_coins: _int(json["total_coins"]),
+      is_carry_forward: json["is_carry_forward"] == true,
+      isExtendible: json["is_extendible"] == true,
+      extended_days: _int(json["extended_days"]) ?? 0,
+      carry_forward_points: _int(json["carry_forward_points"]) ?? 0,
+      memberId: _int(json["member_id"]),
+      memberName: _text(json["member_name"]),
+      memberPhone: _text(json["member_phone"]),
+      coinsLeft: _int(json["coins_left"]),
+      daysLeft: _int(json["days_left"]),
+      lastValidDay: _date(json["last_valid_day"]),
+      joinedDate: _date(json["joined_date"]),
+      status: _text(json["status"]),
+      foodTypeName: _text(json["food_type_name"]),
+      serviceOfferedName: _text(json["service_offered_name"]),
+      serviceTypeName: _text(json["service_type_name"]),
+      packageTypeName: _text(json["package_type_name"]),
     );
   }
 
   static DateTime? _date(Object? value) =>
       value is String ? DateTime.tryParse(value) : null;
+
+  static int? _int(Object? value) => value is num ? value.toInt() : null;
+
+  static String? _text(Object? value) =>
+      value is String && value.trim().isNotEmpty ? value : null;
 }

@@ -1,13 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mess_demo_apk1/core/localization/app_localizations.dart';
+import 'package:mess_demo_apk1/core/localization/localization_controller.dart';
 import 'package:mess_demo_apk1/core/theme/app_colors.dart';
 import 'package:mess_demo_apk1/core/widgets/layout/app_scaffold.dart';
 import 'package:mess_demo_apk1/features/members/monthly/data/monthly_members_out.dart';
 import 'package:mess_demo_apk1/features/members/flexible/data/flexible_members_out.dart';
+import 'package:mess_demo_apk1/features/members/presentaion/member_detail_screen.dart';
 import 'package:mess_demo_apk1/features/members/provider/member_provider.dart';
 
 class MembersScreen extends ConsumerStatefulWidget {
-  const MembersScreen({super.key});
+  const MembersScreen({super.key, this.embedded = false});
+
+  /// True when shown as the Members tab of the owner shell (no back button, no own
+  /// Scaffold).
+  final bool embedded;
 
   @override
   ConsumerState<MembersScreen> createState() => _MembersScreenState();
@@ -20,18 +27,18 @@ class _MembersScreenState extends ConsumerState<MembersScreen> {
   @override
   Widget build(BuildContext context) {
     final membersAsync = ref.watch(membersFutureProvider);
+    final l = AppLocalizations(ref.watch(selectedLanguageProvider));
 
-    return AppScaffold(
-      child: SizedBox(
-        height: MediaQuery.sizeOf(context).height,
-        child: SafeArea(
-          child: Column(
+    final content = Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _MembersHeader(
-                onBack: () {
-                  Navigator.pop(context);
-                },
+                l: l,
+                onBack: widget.embedded
+                    ? null
+                    : () {
+                        Navigator.pop(context);
+                      },
               ),
 
               const SizedBox(height: 16),
@@ -44,6 +51,7 @@ class _MembersScreenState extends ConsumerState<MembersScreen> {
 
                   error: (error, stackTrace) {
                     return _MembersErrorState(
+                      l: l,
                       message: error.toString(),
                       onRetry: () {
                         ref.invalidate(membersFutureProvider);
@@ -53,6 +61,7 @@ class _MembersScreenState extends ConsumerState<MembersScreen> {
 
                   data: (data) {
                     return _MembersContent(
+                      l: l,
                       monthlyMembers: data.monthly,
                       flexibleMembers: data.flexible,
                       selectedTab: _selectedTab,
@@ -69,8 +78,21 @@ class _MembersScreenState extends ConsumerState<MembersScreen> {
                 ),
               ),
             ],
-          ),
+          );
+
+    if (widget.embedded) {
+      return SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+          child: content,
         ),
+      );
+    }
+
+    return AppScaffold(
+      child: SizedBox(
+        height: MediaQuery.sizeOf(context).height,
+        child: SafeArea(child: content),
       ),
     );
   }
@@ -81,24 +103,29 @@ class _MembersScreenState extends ConsumerState<MembersScreen> {
 // ============================================================
 
 class _MembersHeader extends StatelessWidget {
-  const _MembersHeader({required this.onBack});
+  const _MembersHeader({required this.l, required this.onBack});
 
-  final VoidCallback onBack;
+  final AppLocalizations l;
+
+  /// Null inside the owner shell: there is no back button on a tab.
+  final VoidCallback? onBack;
 
   @override
   Widget build(BuildContext context) {
     return Row(
       children: [
-        IconButton(
-          onPressed: onBack,
-          tooltip: 'Back',
-          icon: const Icon(Icons.arrow_back_rounded),
-        ),
+        if (onBack != null) ...[
+          IconButton(
+            onPressed: onBack,
+            tooltip: l.text('common.back'),
+            icon: const Icon(Icons.arrow_back_rounded),
+          ),
 
-        const SizedBox(width: 4),
+          const SizedBox(width: 4),
+        ],
 
         Text(
-          'Members',
+          l.text('ownerNav.members'),
           style: Theme.of(
             context,
           ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800),
@@ -108,7 +135,7 @@ class _MembersHeader extends StatelessWidget {
 
         IconButton(
           onPressed: () {},
-          tooltip: 'Search',
+          tooltip: l.text('nav.search'),
           icon: const Icon(Icons.search_rounded),
         ),
       ],
@@ -127,7 +154,10 @@ class _MembersContent extends StatelessWidget {
     required this.selectedTab,
     required this.onTabChanged,
     required this.onRefresh,
+    required this.l,
   });
+
+  final AppLocalizations l;
 
   final List<MessMemberOut> monthlyMembers;
   final List<MessFlexibleMemberOut> flexibleMembers;
@@ -148,6 +178,7 @@ class _MembersContent extends StatelessWidget {
         // SUMMARY
         // ============================================================
         _MembersSummaryCard(
+          l: l,
           monthlyCount: monthlyMembers.length,
           flexibleCount: flexibleMembers.length,
           totalCount: totalMembers,
@@ -159,6 +190,7 @@ class _MembersContent extends StatelessWidget {
         // TOP SCROLL BAR / TAB SELECTOR
         // ============================================================
         _MemberTypeSelector(
+          l: l,
           selectedIndex: selectedTab,
           monthlyCount: monthlyMembers.length,
           flexibleCount: flexibleMembers.length,
@@ -174,8 +206,8 @@ class _MembersContent extends StatelessWidget {
           child: RefreshIndicator(
             onRefresh: onRefresh,
             child: selectedTab == 0
-                ? _MonthlyMembersList(members: monthlyMembers)
-                : _FlexibleMembersList(members: flexibleMembers),
+                ? _MonthlyMembersList(members: monthlyMembers, l: l)
+                : _FlexibleMembersList(members: flexibleMembers, l: l),
           ),
         ),
       ],
@@ -189,11 +221,13 @@ class _MembersContent extends StatelessWidget {
 
 class _MembersSummaryCard extends StatelessWidget {
   const _MembersSummaryCard({
+    required this.l,
     required this.monthlyCount,
     required this.flexibleCount,
     required this.totalCount,
   });
 
+  final AppLocalizations l;
   final int monthlyCount;
   final int flexibleCount;
   final int totalCount;
@@ -229,9 +263,9 @@ class _MembersSummaryCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Total members',
-                  style: TextStyle(
+                Text(
+                  l.text('ownerMembers.totalMembers'),
+                  style: const TextStyle(
                     color: Colors.white,
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
@@ -255,11 +289,17 @@ class _MembersSummaryCard extends StatelessWidget {
           Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              _SummaryCount(label: 'Monthly', count: monthlyCount),
+              _SummaryCount(
+                label: l.text('ownerMembers.kindMonthly'),
+                count: monthlyCount,
+              ),
 
               const SizedBox(height: 6),
 
-              _SummaryCount(label: 'Flexible', count: flexibleCount),
+              _SummaryCount(
+                label: l.text('ownerMembers.kindFlexible'),
+                count: flexibleCount,
+              ),
             ],
           ),
         ],
@@ -297,11 +337,14 @@ class _SummaryCount extends StatelessWidget {
 
 class _MemberTypeSelector extends StatelessWidget {
   const _MemberTypeSelector({
+    required this.l,
     required this.selectedIndex,
     required this.monthlyCount,
     required this.flexibleCount,
     required this.onChanged,
   });
+
+  final AppLocalizations l;
 
   final int selectedIndex;
 
@@ -324,7 +367,7 @@ class _MemberTypeSelector extends StatelessWidget {
         children: [
           Expanded(
             child: _MemberTab(
-              label: 'Monthly',
+              label: l.text('ownerMembers.kindMonthly'),
               count: monthlyCount,
               icon: Icons.calendar_month_rounded,
               selected: selectedIndex == 0,
@@ -338,7 +381,7 @@ class _MemberTypeSelector extends StatelessWidget {
 
           Expanded(
             child: _MemberTab(
-              label: 'Flexible',
+              label: l.text('ownerMembers.kindFlexible'),
               count: flexibleCount,
               icon: Icons.event_repeat_rounded,
               selected: selectedIndex == 1,
@@ -434,17 +477,18 @@ class _MemberTab extends StatelessWidget {
 // ============================================================
 
 class _MonthlyMembersList extends StatelessWidget {
-  const _MonthlyMembersList({required this.members});
+  const _MonthlyMembersList({required this.members, required this.l});
 
   final List<MessMemberOut> members;
+  final AppLocalizations l;
 
   @override
   Widget build(BuildContext context) {
     if (members.isEmpty) {
-      return const _EmptyMembersState(
+      return _EmptyMembersState(
         icon: Icons.people_outline_rounded,
-        title: 'No monthly members',
-        message: 'There are no monthly members currently.',
+        title: l.text('ownerMembers.emptyMonthlyTitle'),
+        message: l.text('ownerMembers.emptyMonthlyMessage'),
       );
     }
 
@@ -456,152 +500,11 @@ class _MonthlyMembersList extends StatelessWidget {
         return const SizedBox(height: 10);
       },
       itemBuilder: (context, index) {
-        final member = members[index];
-
-        return _MonthlyMemberCard(member: member);
+        return _OwnerMemberCard(
+          member: OwnerMemberView.monthly(members[index]),
+          l: l,
+        );
       },
-    );
-  }
-}
-
-// ============================================================
-// MONTHLY MEMBER CARD
-// ============================================================
-
-class _MonthlyMemberCard extends StatelessWidget {
-  const _MonthlyMemberCard({required this.member});
-
-  final MessMemberOut member;
-
-  @override
-  Widget build(BuildContext context) {
-    return _MemberPanel(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // ========================================================
-          // TOP
-          // ========================================================
-          Row(
-            children: [
-              _MemberAvatar(userId: member.user_id),
-
-              const SizedBox(width: 12),
-
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Member #${member.user_id}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-
-                    const SizedBox(height: 3),
-
-                    Text(
-                      'Monthly member',
-                      style: const TextStyle(
-                        color: AppColors.textMuted,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              _MemberStatusPill(
-                label: member.isExtendible ? 'Extendible' : 'Active',
-              ),
-            ],
-          ),
-
-          const SizedBox(height: 14),
-
-          const Divider(height: 1, color: AppColors.border),
-
-          const SizedBox(height: 12),
-
-          // ========================================================
-          // DETAILS
-          // ========================================================
-          Row(
-            children: [
-              Expanded(
-                child: _MemberDetail(
-                  icon: Icons.calendar_today_rounded,
-                  label: 'Start date',
-                  value: _formatDate(member.start_date),
-                ),
-              ),
-
-              Expanded(
-                child: _MemberDetail(
-                  icon: Icons.event_rounded,
-                  label: 'End date',
-                  value: _formatDate(member.end_date),
-                ),
-              ),
-            ],
-          ),
-
-          const SizedBox(height: 12),
-
-          Row(
-            children: [
-              Expanded(
-                child: _MemberDetail(
-                  icon: Icons.monetization_on_rounded,
-                  label: 'Coins',
-                  value: _safeText(member.total_coins),
-                ),
-              ),
-
-              Expanded(
-                child: _MemberDetail(
-                  icon: Icons.fastfood_rounded,
-                  label: 'Food type',
-                  value: _safeText(member.food_type),
-                ),
-              ),
-            ],
-          ),
-
-          const SizedBox(height: 12),
-
-          Row(
-            children: [
-              Expanded(
-                child: _MemberDetail(
-                  icon: Icons.room_service_rounded,
-                  label: 'Service',
-                  value: _safeText(member.service_offered),
-                ),
-              ),
-
-              Expanded(
-                child: _MemberDetail(
-                  icon: Icons.inventory_2_rounded,
-                  label: 'Package',
-                  value: _safeText(member.package_type),
-                ),
-              ),
-            ],
-          ),
-
-          if (member.is_carry_forward) ...[
-            const SizedBox(height: 12),
-
-            _CarryForwardInfo(points: member.carry_forward_points),
-          ],
-        ],
-      ),
     );
   }
 }
@@ -611,17 +514,18 @@ class _MonthlyMemberCard extends StatelessWidget {
 // ============================================================
 
 class _FlexibleMembersList extends StatelessWidget {
-  const _FlexibleMembersList({required this.members});
+  const _FlexibleMembersList({required this.members, required this.l});
 
   final List<MessFlexibleMemberOut> members;
+  final AppLocalizations l;
 
   @override
   Widget build(BuildContext context) {
     if (members.isEmpty) {
-      return const _EmptyMembersState(
+      return _EmptyMembersState(
         icon: Icons.event_repeat_rounded,
-        title: 'No flexible members',
-        message: 'There are no flexible members currently.',
+        title: l.text('ownerMembers.emptyFlexibleTitle'),
+        message: l.text('ownerMembers.emptyFlexibleMessage'),
       );
     }
 
@@ -633,71 +537,143 @@ class _FlexibleMembersList extends StatelessWidget {
         return const SizedBox(height: 10);
       },
       itemBuilder: (context, index) {
-        final member = members[index];
-
-        return _FlexibleMemberCard(member: member, index: index);
+        return _OwnerMemberCard(
+          member: OwnerMemberView.flexible(members[index]),
+          l: l,
+        );
       },
     );
   }
 }
 
 // ============================================================
-// FLEXIBLE MEMBER CARD
+// MEMBER CARD (monthly and flexible)
 // ============================================================
 
-class _FlexibleMemberCard extends StatelessWidget {
-  const _FlexibleMemberCard({required this.member, required this.index});
+/// Name (or "Member #id"), phone, status, meal, coins left and days left. Tapping it
+/// opens the member detail screen.
+class _OwnerMemberCard extends StatelessWidget {
+  const _OwnerMemberCard({required this.member, required this.l});
 
-  final MessFlexibleMemberOut member;
-  final int index;
+  final OwnerMemberView member;
+  final AppLocalizations l;
 
   @override
   Widget build(BuildContext context) {
-    return _MemberPanel(
-      child: Row(
-        children: [
-          _MemberAvatar(userId: index + 1),
+    final status = member.status;
+    final name = member.displayName(l);
+    final hasName = member.name != null && member.name!.trim().isNotEmpty;
 
-          const SizedBox(width: 12),
-
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Flexible member #${index + 1}',
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w800,
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppRadius.card),
+        onTap: () {
+          Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => MemberDetailScreen(member: member),
+            ),
+          );
+        },
+        child: _MemberPanel(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  _MemberAvatar(
+                    text: hasName
+                        ? name.trim().characters.first.toUpperCase()
+                        : '#',
                   ),
-                ),
 
-                const SizedBox(height: 4),
+                  const SizedBox(width: 12),
 
-                const Text(
-                  'Flexible membership',
-                  style: TextStyle(
-                    color: AppColors.textMuted,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+
+                        if (member.phone != null) ...[
+                          const SizedBox(height: 3),
+
+                          Text(
+                            member.phone!,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: AppColors.textMuted,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
                   ),
-                ),
 
-                const SizedBox(height: 8),
+                  if (status != null) ...[
+                    const SizedBox(width: 8),
 
-                Text(
-                  _safeText(member),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: AppColors.textMuted,
-                    fontSize: 12,
+                    OwnerMemberStatusPill(status: status, l: l),
+                  ],
+                ],
+              ),
+
+              const SizedBox(height: 14),
+
+              const Divider(height: 1, color: AppColors.border),
+
+              const SizedBox(height: 12),
+
+              Row(
+                children: [
+                  Expanded(
+                    child: _MemberDetail(
+                      icon: Icons.fastfood_rounded,
+                      label: l.text('ownerMembers.meal'),
+                      value: _safeText(member.mealName),
+                    ),
                   ),
+
+                  Expanded(
+                    child: _MemberDetail(
+                      icon: Icons.monetization_on_rounded,
+                      label: l.text('ownerMembers.coinsLeft'),
+                      value: _safeText(member.coinsLeft),
+                    ),
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: 12),
+
+              _MemberDetail(
+                icon: Icons.hourglass_bottom_rounded,
+                label: l.text('ownerMembers.daysLeft'),
+                value: _safeText(member.daysLeftText(l)),
+              ),
+
+              if (member.isCarryForward == true) ...[
+                const SizedBox(height: 12),
+
+                _CarryForwardInfo(
+                  points: member.carryForwardPoints ?? 0,
+                  l: l,
                 ),
               ],
-            ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -732,9 +708,10 @@ class _MemberPanel extends StatelessWidget {
 // ============================================================
 
 class _MemberAvatar extends StatelessWidget {
-  const _MemberAvatar({required this.userId});
+  const _MemberAvatar({required this.text});
 
-  final int userId;
+  /// The first letter of the member's name, or "#" when there is no name.
+  final String text;
 
   @override
   Widget build(BuildContext context) {
@@ -747,7 +724,7 @@ class _MemberAvatar extends StatelessWidget {
       ),
       child: Center(
         child: Text(
-          _avatarText(userId),
+          text,
           style: const TextStyle(
             color: AppColors.primary,
             fontSize: 16,
@@ -756,16 +733,6 @@ class _MemberAvatar extends StatelessWidget {
         ),
       ),
     );
-  }
-
-  String _avatarText(int id) {
-    if (id <= 0) {
-      return '?';
-    }
-
-    return id.toString().length >= 2
-        ? id.toString().substring(0, 2)
-        : id.toString();
   }
 }
 
@@ -831,9 +798,10 @@ class _MemberDetail extends StatelessWidget {
 // ============================================================
 
 class _CarryForwardInfo extends StatelessWidget {
-  const _CarryForwardInfo({required this.points});
+  const _CarryForwardInfo({required this.points, required this.l});
 
   final int points;
+  final AppLocalizations l;
 
   @override
   Widget build(BuildContext context) {
@@ -856,7 +824,9 @@ class _CarryForwardInfo extends StatelessWidget {
 
           Expanded(
             child: Text(
-              'Carry forward: $points points',
+              l
+                  .text('ownerMembers.carryForwardStrip')
+                  .replaceAll('{n}', '$points'),
               style: const TextStyle(
                 color: AppColors.primary,
                 fontSize: 12,
@@ -865,35 +835,6 @@ class _CarryForwardInfo extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-// ============================================================
-// STATUS PILL
-// ============================================================
-
-class _MemberStatusPill extends StatelessWidget {
-  const _MemberStatusPill({required this.label});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
-      decoration: BoxDecoration(
-        color: AppColors.primarySoft,
-        borderRadius: BorderRadius.circular(AppRadius.chip),
-      ),
-      child: Text(
-        label,
-        style: const TextStyle(
-          color: AppColors.primary,
-          fontSize: 11,
-          fontWeight: FontWeight.w800,
-        ),
       ),
     );
   }
@@ -964,8 +905,13 @@ class _EmptyMembersState extends StatelessWidget {
 // ============================================================
 
 class _MembersErrorState extends StatelessWidget {
-  const _MembersErrorState({required this.message, required this.onRetry});
+  const _MembersErrorState({
+    required this.l,
+    required this.message,
+    required this.onRetry,
+  });
 
+  final AppLocalizations l;
   final String message;
   final VoidCallback onRetry;
 
@@ -993,10 +939,10 @@ class _MembersErrorState extends StatelessWidget {
 
             const SizedBox(height: 16),
 
-            const Text(
-              'Could not load members',
+            Text(
+              l.text('ownerMembers.loadError'),
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
             ),
 
             const SizedBox(height: 8),
@@ -1012,7 +958,7 @@ class _MembersErrorState extends StatelessWidget {
             ElevatedButton.icon(
               onPressed: onRetry,
               icon: const Icon(Icons.refresh_rounded),
-              label: const Text('Try again'),
+              label: Text(l.text('common.retry')),
             ),
           ],
         ),
@@ -1037,20 +983,4 @@ String _safeText(Object? value) {
   }
 
   return text;
-}
-
-// ============================================================
-// DATE HELPER
-// ============================================================
-
-String _formatDate(DateTime? date) {
-  if (date == null) {
-    return '-';
-  }
-
-  final day = date.day.toString().padLeft(2, '0');
-  final month = date.month.toString().padLeft(2, '0');
-  final year = date.year.toString();
-
-  return '$day/$month/$year';
 }

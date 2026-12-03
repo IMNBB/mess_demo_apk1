@@ -16,6 +16,7 @@ class ActiveMembership {
     this.daysLeft,
     this.activateBy,
     this.walletStatus,
+    this.walletId,
   });
 
   final int messId;
@@ -44,6 +45,10 @@ class ActiveMembership {
   /// `active` or `frozen`.
   final String? walletStatus;
 
+  /// The member's wallet id; null when the server sends none (the home card then opens
+  /// the My wallets list instead of the detail).
+  final int? walletId;
+
   static DateTime? _date(Object? value) =>
       value is String ? DateTime.tryParse(value) : null;
 
@@ -66,6 +71,7 @@ class ActiveMembership {
       daysLeft: _int(json['days_left']),
       activateBy: _date(json['activate_by']),
       walletStatus: json['wallet_status'] as String?,
+      walletId: _int(json['wallet_id']),
     );
   }
 }
