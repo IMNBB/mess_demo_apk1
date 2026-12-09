@@ -48,12 +48,17 @@ class ScanChoice {
     required this.walletId,
     required this.mealName,
     required this.serviceName,
+    this.foodTypeId,
   });
 
   final RequestKind kind;
   final int walletId;
   final String mealName;
   final String serviceName;
+
+  /// The meal this choice stands for (`food_type_id`). The server sends it for every
+  /// choice; it MUST go back with the wallet (a combo wallet covers several meals).
+  final int? foodTypeId;
 
   /// `monthly` or `flexible`, as the server wants it back.
   String get kindCode => kind == RequestKind.monthly ? 'monthly' : 'flexible';
@@ -68,6 +73,9 @@ class ScanChoice {
       walletId: id,
       mealName: json['meal_name'] as String? ?? '',
       serviceName: json['service_name'] as String? ?? '',
+      foodTypeId: json['food_type_id'] is num
+          ? (json['food_type_id'] as num).toInt()
+          : null,
     );
   }
 }
@@ -96,6 +104,7 @@ class ScanApiService {
         'qr_token': qrText,
         if (choice != null) 'wallet_kind': choice.kindCode,
         if (choice != null) 'wallet_id': choice.walletId,
+        if (choice?.foodTypeId case final mealId?) 'food_type_id': mealId,
       },
     );
 

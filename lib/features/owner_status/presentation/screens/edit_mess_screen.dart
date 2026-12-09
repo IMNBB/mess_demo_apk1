@@ -11,6 +11,8 @@ import 'package:mess_demo_apk1/core/widgets/fields/app_text_field.dart';
 import 'package:mess_demo_apk1/core/widgets/layout/app_scaffold.dart';
 import 'package:mess_demo_apk1/features/add_mess/data/add_mess_form_request.dart';
 import 'package:mess_demo_apk1/features/add_mess/presentation/widgets/mess_form_widgets.dart';
+import 'package:mess_demo_apk1/features/combo/data/combo_package.dart';
+import 'package:mess_demo_apk1/features/combo/presentation/combo_editor.dart';
 import 'package:mess_demo_apk1/features/owner_status/data/edit_mess_api.dart';
 import 'package:mess_demo_apk1/features/owner_status/data/get_mess_api.dart';
 import 'package:mess_demo_apk1/features/owner_status/data/owner_mess_out.dart';
@@ -53,6 +55,7 @@ class _EditMessScreenState extends ConsumerState<EditMessScreen> {
 
   final Map<int, MealTiming> _timings = {}; // start / end and off days per meal
   final Map<int, MealPackageConfig> _monthly = {};
+  final List<ComboConfigInput> _combos = []; // combo packages, saved with the monthly section
   final _timingsKey = GlobalKey();
   final _offDaysKey = GlobalKey();
   final _packagesKey = GlobalKey();
@@ -63,7 +66,10 @@ class _EditMessScreenState extends ConsumerState<EditMessScreen> {
     'timings': _Section(),
     'offDays': _Section(),
     'monthly': _Section(),
+    'serviceTypes': _Section(),
   };
+
+  final Set<int> _kinds = {}; // Veg (0) / Non-veg (1) switched on, edited locally
 
   @override
   void initState() {
@@ -101,6 +107,7 @@ class _EditMessScreenState extends ConsumerState<EditMessScreen> {
         _fillTimings(mess);
         _fillOffDays(mess);
         _fillMonthly(mess);
+        _fillKinds(mess);
         _loading = false;
       });
       _scrollToSection();
@@ -129,9 +136,85 @@ class _EditMessScreenState extends ConsumerState<EditMessScreen> {
           _fillOffDays(mess);
         case 'monthly':
           _fillMonthly(mess);
+        case 'serviceTypes':
+          _fillKinds(mess);
       }
     });
     ref.invalidate(messDetailsFutureProvider); // the dashboard shows the new data
+  }
+
+  void _fillKinds(OwnerMessOut mess) {
+    _kinds
+      ..clear()
+      ..addAll(mess.serviceTypes.map((e) => e.id).where((id) => id == 0 || id == 1));
+  }
+
+  Set<int> _storedKinds(OwnerMessOut mess) =>
+      mess.serviceTypes.map((e) => e.id).where((id) => id == 0 || id == 1).toSet();
+
+  Future<void> _saveKinds() {
+    final mess = _mess!;
+    return _save(
+      'serviceTypes',
+      validate: () => _kinds.isEmpty ? _l.text('editMess.serviceTypes.lastHint') : null,
+      send: () async {
+        final stored = _storedKinds(mess);
+        if (stored.length == _kinds.length && stored.containsAll(_kinds)) {
+          return false;
+        }
+        await const EditMessApiService().saveServiceTypes(_kinds.toList()..sort());
+        return true;
+      },
+    );
+  }
+
+  Widget _buildServiceTypes(AppLocalizations l) {
+    Widget kind(int id, String label) {
+      final on = _kinds.contains(id);
+      final isLast = on && _kinds.length == 1;
+      return FilterChip(
+        label: Text(label),
+        selected: on,
+        // The last switched-on kind cannot be turned off.
+        onSelected: isLast
+            ? null
+            : (value) => setState(() {
+                value ? _kinds.add(id) : _kinds.remove(id);
+                _sections['serviceTypes']!
+                  ..error = null
+                  ..ok = null;
+              }),
+      );
+    }
+
+    return MessPanel(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            l.text('editMess.serviceTypes.note'),
+            style: const TextStyle(color: AppColors.textMuted),
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              kind(0, l.text('editMess.serviceTypes.veg')),
+              kind(1, l.text('editMess.serviceTypes.nonVeg')),
+            ],
+          ),
+          if (_kinds.length == 1) ...[
+            const SizedBox(height: 8),
+            Text(
+              l.text('editMess.serviceTypes.lastHint'),
+              style: const TextStyle(color: AppColors.textMuted),
+            ),
+          ],
+          _footer('serviceTypes', l, _saveKinds),
+        ],
+      ),
+    );
   }
 
   void _fillBasic(OwnerMessOut mess) {
@@ -193,6 +276,9 @@ class _EditMessScreenState extends ConsumerState<EditMessScreen> {
           ..extendedDays = item.extendedDays;
       }
     }
+    _combos
+      ..clear()
+      ..addAll(mess.comboConfigs.map(ComboConfigInput.fromPackage));
     _monthlyVersion++;
   }
 
@@ -379,6 +465,10 @@ class _EditMessScreenState extends ConsumerState<EditMessScreen> {
         return _l.text('addMess.validation.extendedDaysRequired');
       }
     }
+    for (final combo in _combos) {
+      final key = comboProblemKey(combo);
+      if (key != null) return _l.text(key);
+    }
     return null;
   }
 
@@ -399,7 +489,13 @@ class _EditMessScreenState extends ConsumerState<EditMessScreen> {
               extendedDays: _monthly[meal.id]!.extendedDays,
             ).toJson(),
         ];
-        await const EditMessApiService().saveMonthlyConfigs(body);
+        // The FULL combo list goes with the packages, so no combo is lost or doubled.
+        await const EditMessApiService().saveMonthlyConfigs(
+          body,
+          comboConfigs: [
+            for (final combo in _combos) combo.toJson(packageTypeId),
+          ],
+        );
         return true;
       },
     );
@@ -497,6 +593,9 @@ class _EditMessScreenState extends ConsumerState<EditMessScreen> {
         _title(context, l.text('addMess.basic.title')),
         _buildBasic(l),
         const SizedBox(height: 22),
+        _title(context, l.text('editMess.serviceTypes.title')),
+        _buildServiceTypes(l),
+        const SizedBox(height: 22),
         _title(context, l.text('addMess.timings.title'), key: _timingsKey),
         for (final meal in meals) ...[
           _buildTimingCard(l, meal),
@@ -533,6 +632,14 @@ class _EditMessScreenState extends ConsumerState<EditMessScreen> {
             ),
             const SizedBox(height: 10),
           ],
+          ComboPackagesEditor(
+            l: l,
+            meals: [for (final meal in meals) MasterItem(id: meal.id, name: meal.name)],
+            combos: _combos,
+            note: l.text('combo.saveNote'),
+            onChanged: () => setState(() {}),
+          ),
+          const SizedBox(height: 10),
           _footer('monthly', l, () => _saveMonthly(monthlyId)),
         ],
         if (mess.packageTypes.any(

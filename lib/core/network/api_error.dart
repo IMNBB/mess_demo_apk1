@@ -14,6 +14,7 @@ class ApiException implements Exception {
     this.statusCode,
     this.fieldErrors = const <String, String>{},
     this.errorMessages = const <String>[],
+    this.retryAfterSeconds,
   });
 
   final String message;
@@ -24,6 +25,14 @@ class ApiException implements Exception {
 
   /// Every message of a 422 `errors` list, in order (empty for other errors).
   final List<String> errorMessages;
+
+  /// For a 429 (too many requests): how many seconds to wait, from the `Retry-After`
+  /// header, else from the number in the server message. Null when unknown or for any
+  /// other status.
+  final int? retryAfterSeconds;
+
+  /// True for HTTP 429: a rate limit was hit. It never means the session ended.
+  bool get isTooManyRequests => statusCode == 429;
 
   factory ApiException.fromResponse(
     http.Response response, {
@@ -68,7 +77,30 @@ class ApiException implements Exception {
       statusCode: response.statusCode,
       fieldErrors: fieldErrors,
       errorMessages: response.statusCode == 422 ? errorMessages : const [],
+      retryAfterSeconds: response.statusCode == 429
+          ? _retryAfter(response, message)
+          : null,
     );
+  }
+
+  /// Seconds to wait after a 429: the `Retry-After` header (whole seconds), else the
+  /// number in the server message ('... try again in N seconds.'). Null when neither
+  /// gives a positive number.
+  static int? _retryAfter(http.Response response, String message) {
+    // The http package gives header names in lower case.
+    final header = int.tryParse(response.headers['retry-after']?.trim() ?? '');
+    if (header != null && header > 0) {
+      return header;
+    }
+    final match = RegExp(
+      r'(\d+)\s*second',
+      caseSensitive: false,
+    ).firstMatch(message);
+    final fromMessage = match == null ? null : int.tryParse(match.group(1)!);
+    if (fromMessage != null && fromMessage > 0) {
+      return fromMessage;
+    }
+    return null;
   }
 
   @override

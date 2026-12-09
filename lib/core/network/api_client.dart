@@ -61,6 +61,10 @@ class ApiClient {
     return _send('PUT', path, body: body, authenticated: authenticated);
   }
 
+  Future<http.Response> delete(String path, {bool authenticated = true}) {
+    return _send('DELETE', path, authenticated: authenticated);
+  }
+
   Future<http.Response> _send(
     String method,
     String path, {
@@ -273,6 +277,7 @@ class ApiClient {
         'POST' => _http.post(uri, headers: headers, body: encoded),
         'PATCH' => _http.patch(uri, headers: headers, body: encoded),
         'PUT' => _http.put(uri, headers: headers, body: encoded),
+        'DELETE' => _http.delete(uri, headers: headers),
         _ => throw ArgumentError('Unsupported HTTP method: $method'),
       };
       return await request.timeout(timeout);

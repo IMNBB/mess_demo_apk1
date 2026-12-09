@@ -1,3 +1,5 @@
+import 'package:mess_demo_apk1/features/combo/data/combo_package.dart';
+
 /// One entry of `customer_context.active_memberships`.
 class ActiveMembership {
   const ActiveMembership({
@@ -17,6 +19,7 @@ class ActiveMembership {
     this.activateBy,
     this.walletStatus,
     this.walletId,
+    this.meals = const MealList(),
   });
 
   final int messId;
@@ -49,6 +52,10 @@ class ActiveMembership {
   /// the My wallets list instead of the detail).
   final int? walletId;
 
+  /// The meals of the membership (`meal_ids`, `meal_names`, `is_combo`): one for a
+  /// single-meal wallet, 2 or more for a combo (then `foodTypeId` is only its first meal).
+  final MealList meals;
+
   static DateTime? _date(Object? value) =>
       value is String ? DateTime.tryParse(value) : null;
 
@@ -72,6 +79,7 @@ class ActiveMembership {
       activateBy: _date(json['activate_by']),
       walletStatus: json['wallet_status'] as String?,
       walletId: _int(json['wallet_id']),
+      meals: MealList.fromJson(json),
     );
   }
 }

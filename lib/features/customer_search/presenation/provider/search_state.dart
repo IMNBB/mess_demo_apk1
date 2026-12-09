@@ -76,7 +76,9 @@ class SearchState {
   final bool isLoadingMore;
 
   final List<MessOut> results;
-  final String? error;
+
+  /// The error of the last search or load-more (shown with `apiErrorText`).
+  final Object? error;
 
   // Pagination
   final int currentPage;
@@ -91,7 +93,7 @@ class SearchState {
     bool? isLoading,
     bool? isLoadingMore,
     List<MessOut>? results,
-    String? error,
+    Object? error,
     int? currentPage,
     int? totalPages,
   }) {

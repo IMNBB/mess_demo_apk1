@@ -21,5 +21,6 @@ class RouteConstants {
   static const myWallets = '/my-wallets';
   static const walletDetail = '/wallet-detail';
   static const ownerQr = '/owner-qr';
+  static const ownerMenu = '/owner-menu';
   static const adminHome = '/admin';
 }

@@ -84,7 +84,7 @@ class _MessesTabState extends State<MessesTab> {
 
   void _onScroll() {
     if (_scroll.hasClients && _scroll.position.extentAfter < 400) {
-      _controller.loadMore();
+      _controller.loadMore(fromScroll: true);
     }
   }
 

@@ -10,6 +10,9 @@ import 'package:mess_demo_apk1/features/joining_request_mess.dart/flexible_joini
 import 'package:mess_demo_apk1/features/joining_request_mess.dart/monthly_joining_request.dart/data/get_monthly_mess_joining_request_api.dart';
 import 'package:mess_demo_apk1/features/joining_request_mess.dart/monthly_joining_request.dart/data/get_monthly_mess_joining_response.dart';
 import 'package:mess_demo_apk1/features/joining_request_mess.dart/presentation/PendingRequestCard.dart';
+import 'package:mess_demo_apk1/features/joining_request_mess.dart/presentation/grouped_request_card.dart';
+import 'package:mess_demo_apk1/features/joining_request_mess.dart/presentation/owner_request_row.dart';
+import 'package:mess_demo_apk1/features/owner_grouping/customer_group_key.dart';
 import 'package:mess_demo_apk1/features/joining_request_mess.dart/RequestUserResponse.dart';
 
 /// One status chip: the label and the `status` query value (null = All, no filter).
@@ -58,6 +61,14 @@ class PackageTypeSelector extends ConsumerStatefulWidget {
   @override
   ConsumerState<PackageTypeSelector> createState() =>
       _PackageTypeSelectorState();
+}
+
+/// Thrown by Deny all when some meals were refused: carries the per-meal result text, which
+/// the Deny dialog hands back to the screen as the message to show.
+class _BulkDecisionResult implements Exception {
+  const _BulkDecisionResult(this.text);
+
+  final String text;
 }
 
 class _PackageTypeSelectorState extends ConsumerState<PackageTypeSelector> {
@@ -190,15 +201,185 @@ class _PackageTypeSelectorState extends ConsumerState<PackageTypeSelector> {
     ).showSnackBar(SnackBar(content: Text(message)));
   }
 
-  Future<void> _allow({required bool monthly, required int requestId}) async {
-    String message;
+  /// Sends one Allow and returns whether it worked with the message to show (shared by Allow
+  /// and Allow all).
+  Future<(bool, String)> _tryAllow({
+    required bool monthly,
+    required int requestId,
+  }) async {
     try {
       await _send(monthly: monthly, requestId: requestId, approve: true);
-      message = 'Request approved';
+      return (true, 'Request approved');
     } catch (e) {
-      message = e is ApiException ? apiErrorText(e, _l) : e.toString();
+      return (false, e is ApiException ? apiErrorText(e, _l) : e.toString());
     }
-    _afterDecision(monthly: monthly, message: message);
+  }
+
+  Future<void> _allow({required bool monthly, required int requestId}) async {
+    final result = await _tryAllow(monthly: monthly, requestId: requestId);
+    _afterDecision(monthly: monthly, message: result.$2);
+  }
+
+  // ------------------------------------------------------------
+  // Grouped card (a customer with two or more pending requests)
+  // ------------------------------------------------------------
+
+  // Customers (group keys) whose Allow all / Deny all is running.
+  final Set<String> _groupBusy = {};
+
+  String _mealLabel(OwnerRequestRow row) =>
+      row.mealName ?? _l.text('ownerMembers.meal');
+
+  /// Allow all: one Allow after the other (the same call and messages as a single Allow).
+  /// A failure on one meal does not stop the others; the result is shown per meal.
+  Future<void> _allowAll(String groupKey, List<OwnerRequestRow> rows) async {
+    if (!_groupBusy.add(groupKey)) return;
+    setState(() {});
+    final lines = <String>[];
+    try {
+      for (final row in rows) {
+        final result = await _tryAllow(
+          monthly: row.monthly,
+          requestId: row.requestId,
+        );
+        lines.add(
+          result.$1
+              ? _l
+                    .text('ownerGroup.resultApproved')
+                    .replaceAll('{meal}', _mealLabel(row))
+              : _l
+                    .text('ownerGroup.resultFailed')
+                    .replaceAll('{meal}', _mealLabel(row))
+                    .replaceAll('{error}', result.$2),
+        );
+      }
+    } finally {
+      _groupBusy.remove(groupKey);
+    }
+    if (!mounted) return;
+    // Reload either way: a failed meal may no longer be pending.
+    _reload(rows.first.monthly ? _monthly : _flexible);
+    await _showResult(lines);
+  }
+
+  Future<void> _showResult(List<String> lines) {
+    return showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(_l.text('ownerGroup.resultTitle')),
+        content: SingleChildScrollView(child: Text(lines.join('\n'))),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(_l.text('ownerGroup.ok')),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Deny all: the existing Deny dialog asks for ONE reason, which is sent for every meal of
+  /// the card, one after the other. If the very first meal is refused with a 422 (bad
+  /// reason) nothing was sent and the dialog shows it under the box; any other failure does
+  /// not stop the rest and the result is shown per meal.
+  Future<void> _denyAll(String groupKey, List<OwnerRequestRow> rows) async {
+    if (_groupBusy.contains(groupKey)) return;
+    final outcome = await showDialog<String>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => _DenyDialog(
+        send: (reason) async {
+          if (!_groupBusy.add(groupKey)) return;
+          if (mounted) setState(() {});
+          final lines = <String>[];
+          var failed = false;
+          try {
+            for (var i = 0; i < rows.length; i++) {
+              final row = rows[i];
+              try {
+                await _send(
+                  monthly: row.monthly,
+                  requestId: row.requestId,
+                  approve: false,
+                  reason: reason,
+                );
+                lines.add(
+                  _l
+                      .text('ownerGroup.resultDenied')
+                      .replaceAll('{meal}', _mealLabel(row)),
+                );
+              } catch (e) {
+                if (i == 0 && e is ApiException && e.statusCode == 422) {
+                  rethrow;
+                }
+                failed = true;
+                lines.add(
+                  _l
+                      .text('ownerGroup.resultFailed')
+                      .replaceAll('{meal}', _mealLabel(row))
+                      .replaceAll('{error}', apiErrorText(e, _l)),
+                );
+              }
+            }
+          } finally {
+            _groupBusy.remove(groupKey);
+            if (mounted) setState(() {});
+          }
+          if (failed) throw _BulkDecisionResult(lines.join('\n'));
+        },
+        errorText: (error) => error is _BulkDecisionResult
+            ? error.text
+            : apiErrorText(error, _l),
+      ),
+    );
+    if (outcome == null) return;
+    _afterDecision(monthly: rows.first.monthly, message: outcome);
+  }
+
+  /// The cards of one tab. Pending rows of the same customer ([customerGroupKey]) become one
+  /// grouped card; a customer with one pending row, and every row that is not pending,
+  /// keeps the single card shown before grouping. [toRow] makes the common row,
+  /// [single] builds the single card from the original response.
+  List<Widget> _cards<T>(
+    List<T> items,
+    OwnerRequestRow Function(T item) toRow,
+    Widget Function(T item) single,
+  ) {
+    final rows = [for (final item in items) toRow(item)];
+    final pending = groupByCustomer(
+      rows.where((row) => row.status == 'pending'),
+    );
+    final done = <String>{};
+    final cards = <Widget>[];
+    for (var i = 0; i < items.length; i++) {
+      final row = rows[i];
+      if (row.status != 'pending') {
+        cards.add(single(items[i]));
+        continue;
+      }
+      final key = customerGroupKey(row);
+      if (!done.add(key)) continue; // shown with the first row of this customer
+      final group = pending.firstWhere((g) => g.key == key);
+      if (group.rows.length == 1) {
+        cards.add(single(items[i]));
+      } else {
+        cards.add(
+          GroupedRequestCard(
+            l: _l,
+            rows: group.rows,
+            expiryText: (r) => _l
+                .text('ownerGroup.expires')
+                .replaceAll('{time}', _formatTime(r.expiresAt)),
+            isBusy: _groupBusy.contains(key),
+            onAllow: (r) => _allow(monthly: r.monthly, requestId: r.requestId),
+            onDeny: (r) => _deny(monthly: r.monthly, requestId: r.requestId),
+            onAllowAll: () => _allowAll(key, group.rows),
+            onDenyAll: () => _denyAll(key, group.rows),
+          ),
+        );
+      }
+    }
+    return cards;
   }
 
   Future<void> _deny({required bool monthly, required int requestId}) async {
@@ -267,7 +448,7 @@ class _PackageTypeSelectorState extends ConsumerState<PackageTypeSelector> {
   Widget _buildList<T>(
     _Pager<T> pager,
     String emptyText,
-    Widget Function(T item) card,
+    List<Widget> Function(List<T> items) cards,
   ) {
     final Widget content;
     if (pager.loading) {
@@ -298,7 +479,7 @@ class _PackageTypeSelectorState extends ConsumerState<PackageTypeSelector> {
     } else {
       content = ListView(
         children: [
-          for (final item in pager.items) card(item),
+          ...cards(pager.items),
           if (pager.error != null)
             Text(pager.error!, textAlign: TextAlign.center),
           if (pager.hasMore)
@@ -348,6 +529,9 @@ class _PackageTypeSelectorState extends ConsumerState<PackageTypeSelector> {
                   ? _buildList<MonthlyRequestOwnerResponse>(
                       _monthly,
                       'No monthly requests found.',
+                      (items) => _cards<MonthlyRequestOwnerResponse>(
+                      items,
+                      OwnerRequestRow.monthly,
                       (request) => PendingRequestCard(
                         userName: request.user?.fullName ?? 'Unknown user',
                         status: request.status,
@@ -366,10 +550,14 @@ class _PackageTypeSelectorState extends ConsumerState<PackageTypeSelector> {
                         onDeny: () =>
                             _deny(monthly: true, requestId: request.requestId),
                       ),
+                      ),
                     )
                   : _buildList<FlexibleRequestOwnerResponse>(
                       _flexible,
                       'No flexible requests found.',
+                      (items) => _cards<FlexibleRequestOwnerResponse>(
+                      items,
+                      OwnerRequestRow.flexible,
                       (request) => PendingRequestCard(
                         userName: request.user?.fullName ?? 'Unknown user',
                         status: request.status,
@@ -391,6 +579,7 @@ class _PackageTypeSelectorState extends ConsumerState<PackageTypeSelector> {
                           monthly: false,
                           requestId: request.requestId,
                         ),
+                      ),
                       ),
                     ),
             ),
@@ -428,7 +617,7 @@ class _PackageTypeSelectorState extends ConsumerState<PackageTypeSelector> {
     final foodTypes = request.foodTypes
         .map((item) => item.foodTypeName)
         .whereType<String>()
-        .join(', ');
+        .join(request.meals.isCombo ? ' + ' : ', ');
 
     final serviceTypes = request.serviceTypes
         .map((item) => item.typeName)

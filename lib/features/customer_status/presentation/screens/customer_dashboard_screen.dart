@@ -13,6 +13,8 @@ import 'package:mess_demo_apk1/features/customer_requests/data/my_request.dart';
 import 'package:mess_demo_apk1/features/customer_requests/presentation/request_card.dart';
 import 'package:mess_demo_apk1/features/customer_requests/provider/my_requests_provider.dart';
 import 'package:mess_demo_apk1/features/customer_shell/provider/customer_tab_provider.dart';
+import 'package:mess_demo_apk1/features/menu/presentation/member_menu_sections.dart';
+import 'package:mess_demo_apk1/features/menu/provider/menu_providers.dart';
 import 'package:mess_demo_apk1/features/wallets/presentation/wallet_detail_screen.dart';
 import 'package:mess_demo_apk1/preferences/appprefs.dart';
 
@@ -35,6 +37,7 @@ class _CustomerDashboardScreenState
 
   Future<void> _refresh() async {
     ref.invalidate(customerHomeProvider);
+    ref.invalidate(memberTodayMenuProvider);
     try {
       await ref.read(customerHomeProvider.future);
     } catch (_) {
@@ -228,6 +231,8 @@ class _HomeContent extends ConsumerWidget {
         ],
         const SizedBox(height: 20),
         if (isMember) ...[
+          // Today's menu of the live wallets' meals (hidden when there is none).
+          const MemberTodayMenuSection(),
           ...walletsSection,
           ...pendingSection,
           ...recentSection,
@@ -326,7 +331,10 @@ class _WalletCard extends StatelessWidget {
     final foodTypeId = membership.foodTypeId;
     final serviceOfferedId = membership.serviceOfferedId;
     final serviceTypeId = membership.serviceTypeId;
-    final mealName = foodTypeId == null ? null : masters.foodTypeName(foodTypeId);
+    // A combo wallet shows all its meals ("Lunch + Dinner").
+    final mealName =
+        membership.meals.label ??
+        (foodTypeId == null ? null : masters.foodTypeName(foodTypeId));
     final serviceName = serviceOfferedId == null
         ? null
         : masters.serviceOfferedName(serviceOfferedId);
@@ -338,6 +346,7 @@ class _WalletCard extends StatelessWidget {
         : l.text('requests.kindMonthly');
     final details = <String>[
       kindLabel,
+      if (membership.meals.isCombo) l.text('combo.badge'),
       if (serviceName != null) serviceName,
       if (serviceTypeName != null) serviceTypeName,
     ].join(' · ');

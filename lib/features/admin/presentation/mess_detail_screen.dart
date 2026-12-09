@@ -168,6 +168,7 @@ class _MessDetailScreenState extends State<MessDetailScreen> {
             _namedCard(AdminStrings.sectionPackages, mess.packageTypes),
             _monthlyCard(mess),
             _flexibleCard(mess),
+            _comboCard(mess),
             _datesCard(mess),
           ],
         ),
@@ -327,6 +328,25 @@ class _MessDetailScreenState extends State<MessDetailScreen> {
                 AdminBodyText(
                   '${mess.packageTypeName(config.packageTypeId)} - '
                   '${mess.foodTypeName(config.foodTypeId)}'
+                  '${config.isActive ? '' : ' (inactive)'}',
+                ),
+            ],
+    );
+  }
+
+  Widget _comboCard(AdminMess mess) {
+    return AdminSectionCard(
+      title: AdminStrings.sectionCombo,
+      children: mess.comboConfigs.isEmpty
+          ? const [AdminBodyText(AdminStrings.noCombos)]
+          : [
+              for (final config in mess.comboConfigs)
+                AdminBodyText(
+                  '${config.foodTypeIds.map(mess.foodTypeName).join(' + ')}: '
+                  '${config.monthlyCoins} coins'
+                  '${config.validityDays == null ? '' : ', ${config.validityDays} days'}'
+                  '${config.isExtendable ? ', ${config.extendedDays} extra days' : ''}'
+                  '${config.isCarryForward ? ', carry forward up to ${config.carryForwardPoints}' : ''}'
                   '${config.isActive ? '' : ' (inactive)'}',
                 ),
             ],

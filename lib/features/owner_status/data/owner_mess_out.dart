@@ -1,3 +1,4 @@
+import 'package:mess_demo_apk1/features/combo/data/combo_package.dart';
 import 'package:mess_demo_apk1/features/customer_search/data/flexible_package.dart';
 import 'package:mess_demo_apk1/features/customer_search/data/form_schedule.dart';
 import 'package:mess_demo_apk1/features/customer_search/data/monthly_package.dart';
@@ -40,6 +41,7 @@ class OwnerMessOut {
     required this.monthlyConfigs,
     required this.flexibleConfigs,
     required this.isVerified,
+    this.comboConfigs = const [],
   });
 
   final int messId;
@@ -58,6 +60,9 @@ class OwnerMessOut {
   final List<OwnerMessNamedItem> packageTypes;
   final List<MonthlyPackage> monthlyConfigs;
   final List<FlexiblePackageConfigOut> flexibleConfigs;
+
+  /// Combo packages (`combo_configs`): every combo of the mess, active or not.
+  final List<ComboPackage> comboConfigs;
 
   final bool isVerified;
 
@@ -100,6 +105,7 @@ class OwnerMessOut {
         json['flexible_configs'],
         FlexiblePackageConfigOut.fromJson,
       ),
+      comboConfigs: ComboPackage.listFrom(json['combo_configs']),
       isVerified: json['is_verified'] as bool,
     );
   }

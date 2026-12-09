@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mess_demo_apk1/core/localization/app_localizations.dart';
 import 'package:mess_demo_apk1/core/masters/masters.dart';
+import 'package:mess_demo_apk1/core/network/api_error_text.dart';
 import 'package:mess_demo_apk1/core/localization/localization_controller.dart';
 import 'package:mess_demo_apk1/core/theme/app_colors.dart';
 import 'package:mess_demo_apk1/core/widgets/layout/app_scaffold.dart';
@@ -224,7 +225,10 @@ class _JoinMessStartScreenState extends ConsumerState<JoinMessStartScreen> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text('Something went wrong: ${searchState.error}'),
+                        Text(
+                          apiErrorText(searchState.error!, localizations),
+                          textAlign: TextAlign.center,
+                        ),
                         const SizedBox(height: 8),
                         TextButton(
                           onPressed: notifier.search,

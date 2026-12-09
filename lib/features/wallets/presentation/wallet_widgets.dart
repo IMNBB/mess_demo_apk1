@@ -66,6 +66,7 @@ String walletDetailsLine(AppLocalizations l, MyWallet wallet) {
       : l.text('requests.kindMonthly');
   return <String>[
     kindLabel,
+    if (wallet.meals.isCombo) l.text('combo.badge'),
     if (wallet.serviceOfferedName != null) wallet.serviceOfferedName!,
     if (wallet.serviceTypeName != null) wallet.serviceTypeName!,
   ].join(' · ');

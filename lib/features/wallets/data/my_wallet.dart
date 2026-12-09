@@ -1,3 +1,4 @@
+import 'package:mess_demo_apk1/features/combo/data/combo_package.dart';
 import 'package:mess_demo_apk1/features/customer_requests/data/my_request.dart';
 
 /// One row of `GET /customers/monthly-wallets` or `GET /customers/flexible-wallets`.
@@ -25,6 +26,7 @@ class MyWallet {
     this.endDate,
     this.daysLeft,
     this.activateBy,
+    this.meals = const MealList(),
   });
 
   final RequestKind kind;
@@ -57,6 +59,12 @@ class MyWallet {
   /// Monthly wallet not started yet: the last day to scan and start it.
   final DateTime? activateBy;
 
+  /// The meals the wallet covers (`meal_ids`, `meal_names`, `is_combo`); a combo has 2 or more.
+  final MealList meals;
+
+  /// "Lunch + Dinner" for a combo, else the single meal name.
+  String? get mealLabel => meals.label ?? foodTypeName;
+
   static DateTime? _date(Object? value) =>
       value is String ? DateTime.tryParse(value) : null;
 
@@ -83,6 +91,7 @@ class MyWallet {
       endDate: _date(json['end_date']),
       daysLeft: _int(json['days_left']),
       activateBy: _date(json['activate_by']),
+      meals: MealList.fromJson(json),
     );
   }
 }

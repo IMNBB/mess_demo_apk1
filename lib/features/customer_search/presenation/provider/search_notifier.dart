@@ -129,7 +129,7 @@ class SearchNotifier extends Notifier<SearchState> {
       state = state.copyWith(
         isLoading: false,
         results: [],
-        error: e.toString(),
+        error: e,
       );
     }
   }
@@ -142,6 +142,12 @@ class SearchNotifier extends Notifier<SearchState> {
 
     // Already reached last page
     if (state.currentPage >= state.totalPages) {
+      return;
+    }
+
+    // The last search or load-more failed (for example 429, too many requests): reaching
+    // the end of the list again does not retry; only the Retry button (a new search) does.
+    if (state.error != null) {
       return;
     }
 
@@ -175,7 +181,7 @@ class SearchNotifier extends Notifier<SearchState> {
         totalPages: response.totalPages,
       );
     } catch (e) {
-      state = state.copyWith(isLoadingMore: false, error: e.toString());
+      state = state.copyWith(isLoadingMore: false, error: e);
     }
   }
 }

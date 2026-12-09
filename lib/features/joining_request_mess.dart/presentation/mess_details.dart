@@ -2,9 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mess_demo_apk1/core/constants/route_constants.dart';
+import 'package:mess_demo_apk1/core/localization/app_localizations.dart';
+import 'package:mess_demo_apk1/core/localization/localization_controller.dart';
 import 'package:mess_demo_apk1/core/masters/masters.dart';
 import 'package:mess_demo_apk1/core/network/api_error.dart';
+import 'package:mess_demo_apk1/core/network/api_error_text.dart';
 import 'package:mess_demo_apk1/core/theme/app_colors.dart';
+import 'package:mess_demo_apk1/features/combo/presentation/combo_request_section.dart';
 import 'package:mess_demo_apk1/features/customer_search/data/flexible_package.dart';
 import 'package:mess_demo_apk1/features/customer_search/data/messOut.dart';
 import 'package:mess_demo_apk1/features/customer_search/data/monthly_package.dart';
@@ -28,6 +32,9 @@ class MessDetailScreen extends ConsumerStatefulWidget {
 }
 
 class _MessDetailScreenState extends ConsumerState<MessDetailScreen> {
+  // Server errors are shown in the user's language (apiErrorText).
+  AppLocalizations get _l => AppLocalizations(ref.read(selectedLanguageProvider));
+
   int? _selectedPackageTypeId; // an id from mess.packageTypes
   Masters? _masters; // package ids of Monthly / Flexible come from GET /masters
   final Set<int> _selectedVegNonVegTypeIds = {};
@@ -246,9 +253,9 @@ class _MessDetailScreenState extends ConsumerState<MessDetailScreen> {
           profileMissing = true;
           break;
         }
-        failed[foodTypeId] = e.message;
+        failed[foodTypeId] = apiErrorText(e, _l);
       } catch (e) {
-        failed[foodTypeId] = e.toString().replaceFirst('Exception: ', '');
+        failed[foodTypeId] = apiErrorText(e, _l);
       }
     }
 
@@ -628,6 +635,14 @@ class _MessDetailScreenState extends ConsumerState<MessDetailScreen> {
                   ],
                 ),
               ],
+              ComboRequestSection(
+                mess: mess,
+                monthlyPackageTypeId: _masters?.monthlyPackageId,
+                serviceTypeId: _selectedVegNonVegTypeIds.isEmpty
+                    ? null
+                    : _selectedVegNonVegTypeIds.first,
+                serviceOfferedId: _selectedServiceOfferedId,
+              ),
               const SizedBox(height: 20),
               _buildSummary(textTheme),
 
@@ -688,6 +703,9 @@ class _ResultDialog extends ConsumerStatefulWidget {
 }
 
 class _ResultDialogState extends ConsumerState<_ResultDialog> {
+  // Server errors are shown in the user's language (apiErrorText).
+  AppLocalizations get _l => AppLocalizations(ref.read(selectedLanguageProvider));
+
   final Set<int> _cancelled = {};
   final Set<int> _busy = {};
   final Map<int, String> _errors = {};
@@ -727,10 +745,8 @@ class _ResultDialogState extends ConsumerState<_ResultDialog> {
       }
       _cancelled.add(requestId);
       _errors.remove(requestId);
-    } on ApiException catch (e) {
-      _errors[requestId] = e.message;
     } catch (e) {
-      _errors[requestId] = e.toString().replaceFirst('Exception: ', '');
+      _errors[requestId] = apiErrorText(e, _l);
     }
     ref.invalidate(customerHomeProvider);
     if (!mounted) return;
@@ -747,18 +763,37 @@ class _ResultDialogState extends ConsumerState<_ResultDialog> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             for (final (meal, requestId) in widget.sent) ...[
-              Text(
-                _cancelled.contains(requestId)
-                    ? '$meal request cancelled'
-                    : '$meal request sent',
-                style: const TextStyle(fontWeight: FontWeight.w700),
+              // One row per meal: the text on the left, its own small Cancel on the right.
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      _cancelled.contains(requestId)
+                          ? '$meal request cancelled'
+                          : '$meal request sent',
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                  if (!_cancelled.contains(requestId))
+                    TextButton(
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                        minimumSize: const Size(0, 36),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      onPressed: _busy.contains(requestId)
+                          ? null
+                          : () => _cancel(requestId),
+                      child: const Text('Cancel'),
+                    ),
+                ],
               ),
               if (_errors[requestId] != null)
                 Text(
                   _errors[requestId]!,
                   style: TextStyle(color: Theme.of(context).colorScheme.error),
                 ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 4),
             ],
             for (final (meal, message) in widget.failed) ...[
               Text('$meal was not sent: $message'),
@@ -767,17 +802,7 @@ class _ResultDialogState extends ConsumerState<_ResultDialog> {
           ],
         ),
       ),
-      actions: [
-        for (final (_, requestId) in widget.sent)
-          if (!_cancelled.contains(requestId))
-            TextButton(
-              onPressed: _busy.contains(requestId)
-                  ? null
-                  : () => _cancel(requestId),
-              child: const Text('Cancel this request'),
-            ),
-        TextButton(onPressed: widget.onOk, child: const Text('OK')),
-      ],
+      actions: [TextButton(onPressed: widget.onOk, child: const Text('OK'))],
     );
   }
 }

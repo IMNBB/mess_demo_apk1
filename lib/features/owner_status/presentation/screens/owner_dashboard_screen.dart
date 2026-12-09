@@ -7,7 +7,9 @@ import 'package:mess_demo_apk1/core/theme/app_colors.dart';
 import 'package:mess_demo_apk1/core/widgets/layout/app_scaffold.dart';
 import 'package:mess_demo_apk1/features/customer_search/data/form_schedule.dart';
 import 'package:mess_demo_apk1/features/customer_search/data/service_timing.dart';
+import 'package:mess_demo_apk1/features/menu/presentation/owner_menu_card.dart';
 import 'package:mess_demo_apk1/features/owner_shell/provider/owner_tab_provider.dart';
+import 'package:mess_demo_apk1/features/owner_transactions/presentation/owner_transactions_card.dart';
 import 'package:mess_demo_apk1/features/owner_status/data/scan_summary_api.dart';
 import 'package:mess_demo_apk1/features/owner_status/presentation/provider/future_provider.dart';
 import 'package:mess_demo_apk1/features/owner_status/presentation/provider/owner_home_provider.dart';
@@ -140,6 +142,18 @@ class OwnerDashboardScreen extends ConsumerWidget {
                 // PENDING REQUESTS
                 // =========================
                 const _PendingRequestsSection(),
+
+                const SizedBox(height: 18),
+
+                // =========================
+                // MENU (opens the Menu editor)
+                // =========================
+                const OwnerMenuCard(),
+
+                const SizedBox(height: 12),
+
+                // COIN TRANSACTIONS (opens the scans of a day)
+                const OwnerTransactionsCard(),
 
                 const SizedBox(height: 18),
 

@@ -157,12 +157,13 @@ class _MyRequestCardState extends ConsumerState<MyRequestCard> {
         ? request.messName!
         : l.text('requests.unknownMess');
     final mealName =
-        request.foodTypeName ?? masters?.foodTypeName(request.foodTypeId) ?? '';
+        request.mealLabel ?? masters?.foodTypeName(request.foodTypeId) ?? '';
     final kindLabel = request.kind == RequestKind.monthly
         ? l.text('requests.kindMonthly')
         : l.text('requests.kindFlexible');
     final details = <String>[
       kindLabel,
+      if (request.meals.isCombo) l.text('combo.badge'),
       if (request.serviceOfferedName != null) request.serviceOfferedName!,
       if (request.serviceTypeName != null) request.serviceTypeName!,
     ].join(' · ');

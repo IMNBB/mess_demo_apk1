@@ -9,9 +9,11 @@ import 'package:mess_demo_apk1/features/members/monthly/data/monthly_members_out
 class MonthlyMessMembers {
   const MonthlyMessMembers();
 
-  Future<List<MessMemberOut>> getMessMember() async {
+  Future<List<MessMemberOut>> getMessMember({int? foodTypeId}) async {
     final response = await ApiClient.instance.get(
-      '/accept_monthly_members/monthly_members',
+      foodTypeId == null
+          ? '/accept_monthly_members/monthly_members'
+          : '/accept_monthly_members/monthly_members?food_type_id=$foodTypeId',
     );
 
     if (response.statusCode == 200) {

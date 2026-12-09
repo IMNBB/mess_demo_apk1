@@ -1,3 +1,5 @@
+import 'package:mess_demo_apk1/features/combo/data/combo_package.dart';
+
 /// Which of the two customer lists a request belongs to.
 enum RequestKind { monthly, flexible }
 
@@ -29,6 +31,7 @@ class MyRequest {
     this.monthlyCoins,
     this.noOfDaysRequested,
     this.noOfCoinsRequested,
+    this.meals = const MealList(),
   });
 
   final RequestKind kind;
@@ -57,6 +60,12 @@ class MyRequest {
   final int? monthlyCoins;
   final int? noOfDaysRequested;
   final int? noOfCoinsRequested;
+
+  /// The meals of the request (`meal_ids`, `meal_names`, `is_combo`); a combo has 2 or more.
+  final MealList meals;
+
+  /// "Lunch + Dinner" for a combo, else the single meal name.
+  String? get mealLabel => meals.label ?? foodTypeName;
 
   bool get isPending => status == 'pending';
 
@@ -90,6 +99,7 @@ class MyRequest {
       monthlyCoins: json['monthly_coins'] as int?,
       noOfDaysRequested: json['no_of_days_requested'] as int?,
       noOfCoinsRequested: json['no_of_coins_requested'] as int?,
+      meals: MealList.fromJson(json),
     );
   }
 }

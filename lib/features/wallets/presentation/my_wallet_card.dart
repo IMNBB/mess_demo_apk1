@@ -26,7 +26,7 @@ class MyWalletCard extends StatelessWidget {
     final timeLine = walletTimeLine(l, wallet);
     final endDate = wallet.endDate;
     const muted = TextStyle(color: AppColors.textMuted);
-    final mealName = wallet.foodTypeName;
+    final mealName = wallet.mealLabel;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),

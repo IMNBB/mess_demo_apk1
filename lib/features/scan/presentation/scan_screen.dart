@@ -203,7 +203,19 @@ class _ScanScreenState extends ConsumerState<ScanScreen>
                     choice.mealName,
                     style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
-                  subtitle: Text(choice.serviceName),
+                  subtitle: Text(
+                    // A wallet listed more than once (one entry per meal) is a combo.
+                    choices
+                                .where(
+                                  (other) =>
+                                      other.kind == choice.kind &&
+                                      other.walletId == choice.walletId,
+                                )
+                                .length >
+                            1
+                        ? '${choice.serviceName} · ${l.text('combo.comboWallet')}'
+                        : choice.serviceName,
+                  ),
                   onTap: () => Navigator.of(dialogContext).pop(choice),
                 ),
             ],

@@ -61,6 +61,31 @@ class AdminFlexibleConfig {
   final bool isActive;
 }
 
+/// A combo package: one price for two or more meals (`combo_packages_config`).
+class AdminComboConfig {
+  const AdminComboConfig({
+    required this.packageTypeId,
+    required this.foodTypeIds,
+    required this.monthlyCoins,
+    required this.validityDays,
+    required this.isCarryForward,
+    required this.carryForwardPoints,
+    required this.isExtendable,
+    required this.extendedDays,
+    required this.isActive,
+  });
+
+  final int packageTypeId;
+  final List<int> foodTypeIds;
+  final int monthlyCoins;
+  final int? validityDays;
+  final bool isCarryForward;
+  final int carryForwardPoints;
+  final bool isExtendable;
+  final int extendedDays;
+  final bool isActive;
+}
+
 /// A mess as returned by `GET /verify/messes` and `GET /verify/messes/{id}`.
 ///
 /// The admin endpoints keep the older JSON key names (`mess_name`, `food_services`,
@@ -91,6 +116,7 @@ class AdminMess {
     required this.packageTypes,
     required this.monthlyConfigs,
     required this.flexibleConfigs,
+    this.comboConfigs = const [],
   });
 
   final int messId;
@@ -119,6 +145,7 @@ class AdminMess {
   final List<AdminNamedItem> packageTypes;
   final List<AdminMonthlyConfig> monthlyConfigs;
   final List<AdminFlexibleConfig> flexibleConfigs;
+  final List<AdminComboConfig> comboConfigs;
 
   bool get isPending => verificationStatus == 'pending';
   bool get isRejected => verificationStatus == 'rejected';
@@ -216,6 +243,22 @@ class AdminMess {
           AdminFlexibleConfig(
             packageTypeId: asInt(asMap(raw)['package_type_id']),
             foodTypeId: asInt(asMap(raw)['food_type_id']),
+            isActive: asBool(asMap(raw)['is_active']),
+          ),
+      ],
+      comboConfigs: [
+        for (final raw in asList(json['combo_packages_config']))
+          AdminComboConfig(
+            packageTypeId: asInt(asMap(raw)['package_type_id']),
+            foodTypeIds: [
+              for (final id in asList(asMap(raw)['food_type_ids'])) asInt(id),
+            ],
+            monthlyCoins: asInt(asMap(raw)['monthly_coins']),
+            validityDays: asIntOrNull(asMap(raw)['validity_days']),
+            isCarryForward: asBool(asMap(raw)['is_carry_forward']),
+            carryForwardPoints: asInt(asMap(raw)['carry_forward_points']),
+            isExtendable: asBool(asMap(raw)['is_extendable']),
+            extendedDays: asInt(asMap(raw)['extended_days']),
             isActive: asBool(asMap(raw)['is_active']),
           ),
       ],

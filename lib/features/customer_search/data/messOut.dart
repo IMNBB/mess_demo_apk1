@@ -1,3 +1,4 @@
+import 'package:mess_demo_apk1/features/combo/data/combo_package.dart';
 import 'package:mess_demo_apk1/features/customer_search/data/flexible_package.dart';
 import 'package:mess_demo_apk1/features/customer_search/data/food_service.dart';
 import 'package:mess_demo_apk1/features/customer_search/data/food_service_type.dart';
@@ -25,6 +26,7 @@ class MessOut {
     required this.monthlyPackagesConfig,
     required this.flexiblePackagesConfig,
     required this.isVerified,
+    this.comboPackagesConfig = const [],
   });
 
   final int messId;
@@ -47,6 +49,10 @@ class MessOut {
 
   // We'll model this properly later if the backend starts returning data.
   final dynamic flexiblePackagesConfig;
+
+  /// Combo packages of the mess (`combo_packages_config`); `monthlyPackagesConfig` lists
+  /// the single-meal packages only.
+  final List<ComboPackage> comboPackagesConfig;
 
   final bool isVerified;
 
@@ -100,6 +106,9 @@ class MessOut {
                 ),
               )
               .toList(),
+      comboPackagesConfig: ComboPackage.listFrom(
+        json['combo_packages_config'],
+      ),
       isVerified: json['is_verified'] as bool,
     );
   }

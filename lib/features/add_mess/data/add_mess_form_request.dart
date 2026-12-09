@@ -162,11 +162,16 @@ class AddMessPackagesDraftRequest {
     required this.packageTypeId,
     required this.monthlyPackagesConfig,
     required this.flexiblePackagesConfig,
+    this.comboConfigs = const [],
   });
 
   final List<int> packageTypeId;
   final List<MonthlyPackageConfigRequest> monthlyPackagesConfig;
   final List<FlexiblePackageConfigRequest> flexiblePackagesConfig;
+
+  /// Combo packages (items of `combo_configs`): always the FULL list, so a saved combo is
+  /// never lost or doubled.
+  final List<Map<String, dynamic>> comboConfigs;
 
   Map<String, dynamic> toJson() {
     return {
@@ -177,6 +182,7 @@ class AddMessPackagesDraftRequest {
       'flexible_configs': flexiblePackagesConfig
           .map((config) => config.toJson())
           .toList(),
+      'combo_configs': comboConfigs,
     };
   }
 }

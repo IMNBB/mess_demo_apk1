@@ -77,6 +77,8 @@ class AdminStrings {
   static const sectionPackages = 'Package types';
   static const sectionMonthly = 'Monthly packages';
   static const sectionFlexible = 'Flexible packages';
+  static const sectionCombo = 'Combo packages';
+  static const noCombos = 'No combo packages';
   static const sectionDates = 'Dates';
   static const none = 'None';
   static const rejectionReason = 'Rejection reason';

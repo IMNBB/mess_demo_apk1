@@ -37,13 +37,18 @@ class MembersData {
   final List<MessFlexibleMemberOut> flexible;
 }
 
-final membersFutureProvider = FutureProvider<MembersData>((ref) async {
+/// The owner's monthly and flexible members. The family argument is the meal filter
+/// (`food_type_id`); null = all meals. Invalidating the family itself reloads every key.
+final membersFutureProvider = FutureProvider.family<MembersData, int?>((
+  ref,
+  foodTypeId,
+) async {
   final monthlyApi = ref.read(monthlyMemberProvider);
   final flexibleApi = ref.read(flexibleMemberProvider);
 
   final results = await Future.wait<dynamic>([
-    monthlyApi.getMessMember(),
-    flexibleApi.getMessMember(),
+    monthlyApi.getMessMember(foodTypeId: foodTypeId),
+    flexibleApi.getMessMember(foodTypeId: foodTypeId),
   ]);
 
   return MembersData(

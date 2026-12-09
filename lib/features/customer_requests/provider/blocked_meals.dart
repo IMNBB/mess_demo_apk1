@@ -16,20 +16,29 @@ class BlockedMeal {
 Map<int, BlockedMeal> blockedMealsOf(CustomerHomeData data) {
   final blocked = <int, BlockedMeal>{};
   for (final membership in data.memberships) {
-    final foodTypeId = membership.foodTypeId;
-    if (foodTypeId == null) continue;
-    blocked[foodTypeId] = BlockedMeal(
-      isActive: true,
-      messName: membership.messName,
-    );
+    // A combo wallet takes every one of its meals (one live request or wallet per meal).
+    final mealIds = membership.meals.ids.isNotEmpty
+        ? membership.meals.ids
+        : [if (membership.foodTypeId != null) membership.foodTypeId!];
+    for (final foodTypeId in mealIds) {
+      blocked[foodTypeId] = BlockedMeal(
+        isActive: true,
+        messName: membership.messName,
+      );
+    }
   }
   final now = DateTime.now();
   for (final request in data.pending) {
     if (!request.expiresAt.isAfter(now)) continue;
-    blocked.putIfAbsent(
-      request.foodTypeId,
-      () => BlockedMeal(isActive: false, messName: request.messName),
-    );
+    final mealIds = request.meals.ids.isNotEmpty
+        ? request.meals.ids
+        : [request.foodTypeId];
+    for (final foodTypeId in mealIds) {
+      blocked.putIfAbsent(
+        foodTypeId,
+        () => BlockedMeal(isActive: false, messName: request.messName),
+      );
+    }
   }
   return blocked;
 }

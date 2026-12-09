@@ -16,6 +16,8 @@ import 'package:mess_demo_apk1/features/add_mess/data/add_mess_form_request.dart
 import 'package:mess_demo_apk1/features/add_mess/data/get_add_mess_save_data.dart';
 import 'package:mess_demo_apk1/features/add_mess/presentation/widgets/mess_form_widgets.dart';
 import 'package:mess_demo_apk1/features/auth/data/post_auth_router.dart';
+import 'package:mess_demo_apk1/features/combo/data/combo_package.dart';
+import 'package:mess_demo_apk1/features/combo/presentation/combo_editor.dart';
 import 'package:mess_demo_apk1/features/onboarding/presentation/widgets/language_selector.dart';
 
 class AddMessFormScreen extends ConsumerStatefulWidget {
@@ -50,6 +52,7 @@ class _AddMessFormScreenState extends ConsumerState<AddMessFormScreen> {
   final Set<int> _selectedServiceTypes = {};
   final Map<int, MealTiming> _timings = {};
   final Map<int, MealPackageConfig> _packageConfigs = {};
+  final List<ComboConfigInput> _combos = []; // combo packages (2 or more meals)
 
   @override
   void initState() {
@@ -391,6 +394,15 @@ class _AddMessFormScreenState extends ConsumerState<AddMessFormScreen> {
           ),
           const SizedBox(height: 12),
         ],
+        ComboPackagesEditor(
+          l: localizations,
+          meals: [
+            for (final meal in _masters?.foodTypes ?? const <MasterItem>[])
+              if (_selectedMeals.contains(meal.id)) meal,
+          ],
+          combos: _combos,
+          onChanged: () => setState(() {}),
+        ),
       ],
     );
   }
@@ -443,6 +455,11 @@ class _AddMessFormScreenState extends ConsumerState<AddMessFormScreen> {
           _ReviewRow(
             label: _mealLabel(localizations, mealId),
             value: _reviewMeal(localizations, mealId),
+          ),
+        for (final combo in _combos)
+          _ReviewRow(
+            label: localizations.text('combo.title'),
+            value: _reviewCombo(localizations, combo),
           ),
       ],
     );
@@ -524,6 +541,11 @@ class _AddMessFormScreenState extends ConsumerState<AddMessFormScreen> {
             );
           })
           .toList(),
+      comboConfigs: [
+        for (final combo in _combos)
+          if (_masters?.monthlyPackageId != null)
+            combo.toJson(_masters!.monthlyPackageId!),
+      ],
     );
   }
 
@@ -740,6 +762,18 @@ class _AddMessFormScreenState extends ConsumerState<AddMessFormScreen> {
             localizations.text('addMess.validation.packageRequired'),
           );
         }
+        if (_combos.isNotEmpty) {
+          // A combo needs the Monthly kind offered (a meal with a Monthly package).
+          if (!anyMonthly || _masters?.monthlyPackageId == null) {
+            return _showStepError(localizations.text('combo.err.needMonthly'));
+          }
+          for (final combo in _combos) {
+            final key = comboProblemKey(combo);
+            if (key != null) {
+              return _showStepError(localizations.text(key));
+            }
+          }
+        }
         return true;
       default:
         return true;
@@ -794,6 +828,7 @@ class _AddMessFormScreenState extends ConsumerState<AddMessFormScreen> {
         _selectedMeals.remove(mealId);
         _timings.remove(mealId);
         _packageConfigs.remove(mealId);
+        _combos.removeWhere((combo) => combo.mealIds.contains(mealId));
       } else {
         _selectedMeals.add(mealId);
         _timings[mealId] = MealTiming();
@@ -836,6 +871,17 @@ class _AddMessFormScreenState extends ConsumerState<AddMessFormScreen> {
         ? localizations.text('addMess.review.noOffDay')
         : timing.offDays.join(', ');
     return '${_formatTime(timing.start)} - ${_formatTime(timing.end)} | $packages | $offDays';
+  }
+
+  String _reviewCombo(AppLocalizations localizations, ComboConfigInput combo) {
+    final meals = comboMealsLabel(
+      combo.sortedMealIds.map((id) => _mealLabel(localizations, id)),
+    );
+    final line = localizations
+        .text('combo.line')
+        .replaceAll('{coins}', '${combo.coins}')
+        .replaceAll('{days}', '${combo.validityDays}');
+    return '$meals | $line';
   }
 
   String? _required(String? value, String message) {
@@ -994,6 +1040,14 @@ class _AddMessFormScreenState extends ConsumerState<AddMessFormScreen> {
         }
       }
     }
+    // Saved combos; one whose meals are not all selected any more is left out.
+    _combos
+      ..clear()
+      ..addAll(
+        ComboConfigInput.listFrom(
+          draft.packages['combo_configs'],
+        ).where((combo) => _selectedMeals.containsAll(combo.mealIds)),
+      );
     final flexible = draft.packages['flexible_configs'];
     if (flexible is List) {
       for (final item in flexible.whereType<Map<String, dynamic>>()) {

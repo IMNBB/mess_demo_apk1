@@ -1,3 +1,4 @@
+import 'package:mess_demo_apk1/features/combo/data/combo_package.dart';
 import 'package:mess_demo_apk1/features/joining_request_mess.dart/RequestUserResponse.dart';
 import 'package:mess_demo_apk1/features/joining_request_mess.dart/request_reference_response.dart';
 
@@ -26,6 +27,8 @@ class MonthlyRequestOwnerResponse {
     this.rejectionReason,
     this.cancelUntilAt,
     this.respondedAt,
+    this.validityDays,
+    this.meals = const MealList(),
   });
 
   final int requestId;
@@ -63,6 +66,11 @@ class MonthlyRequestOwnerResponse {
   final List<MonthlyRequestServiceTypeResponse> serviceTypes;
   final List<MonthlyRequestServiceOfferedResponse> servicesOffered;
 
+  /// Combo package: the snapshot of the package's days (null for a single-meal request)
+  /// and the meals of the request (`meal_ids`, `meal_names`, `is_combo`).
+  final int? validityDays;
+  final MealList meals;
+
   factory MonthlyRequestOwnerResponse.fromJson(Map<String, dynamic> json) {
     return MonthlyRequestOwnerResponse(
       requestId: json['request_id'] as int,
@@ -91,6 +99,9 @@ class MonthlyRequestOwnerResponse {
       extendedDays: json['extended_days'] as int,
 
       status: json['status'] as String,
+
+      validityDays: (json['validity_days'] as num?)?.toInt(),
+      meals: MealList.fromJson(json),
 
       requestedAt: DateTime.parse(json['requested_at'] as String),
 

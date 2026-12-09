@@ -1,3 +1,5 @@
+import 'package:mess_demo_apk1/features/combo/data/combo_package.dart';
+
 class MessMemberOut {
   const MessMemberOut({
     required this.user_id,
@@ -24,6 +26,7 @@ class MessMemberOut {
     this.serviceOfferedName,
     this.serviceTypeName,
     this.packageTypeName,
+    this.meals = const MealList(),
   });
 
   final int user_id;
@@ -66,6 +69,10 @@ class MessMemberOut {
   final String? serviceTypeName;
   final String? packageTypeName;
 
+  /// The meals of the member (`meal_ids`, `meal_names`, `is_combo`); a combo has 2 or more
+  /// (its `foodTypeName` then already reads "Lunch + Dinner").
+  final MealList meals;
+
   factory MessMemberOut.fromJson(Map<String, dynamic> json) {
     return MessMemberOut(
       user_id: json["user_id"] as int,
@@ -92,6 +99,7 @@ class MessMemberOut {
       serviceOfferedName: _text(json["service_offered_name"]),
       serviceTypeName: _text(json["service_type_name"]),
       packageTypeName: _text(json["package_type_name"]),
+      meals: MealList.fromJson(json),
     );
   }
 

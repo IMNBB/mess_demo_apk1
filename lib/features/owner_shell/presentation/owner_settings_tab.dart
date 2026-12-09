@@ -142,6 +142,12 @@ class OwnerSettingsTab extends ConsumerWidget {
                 title: l.text('ownerNav.packages'),
                 onTap: () => _editMess(context, EditSection.packages),
               ),
+              _Tile(
+                icon: Icons.restaurant_menu_rounded,
+                title: l.text('menu.title'),
+                onTap: () =>
+                    Navigator.of(context).pushNamed(RouteConstants.ownerMenu),
+              ),
             ],
           ),
           const SizedBox(height: 20),

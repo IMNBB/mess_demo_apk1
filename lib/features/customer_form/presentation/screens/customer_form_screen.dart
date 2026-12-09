@@ -72,6 +72,15 @@ class _CustomerFormScreenState extends ConsumerState<CustomerFormScreen> {
       if (!mounted) return;
       setState(() {
         _existing = profile;
+        if (profile == null) {
+          // First time (onboarding): the name typed at sign-up, saved in the app
+          // preferences by the register/login step, is filled in (still editable).
+          final prefs = AppPreferences.instance;
+          _firstNameController.text =
+              prefs.readString(key: AppPreferences.keyFirstName) ?? '';
+          _lastNameController.text =
+              prefs.readString(key: AppPreferences.keyLastName) ?? '';
+        }
         if (profile != null) {
           _firstNameController.text = profile.firstName;
           _lastNameController.text = profile.lastName;

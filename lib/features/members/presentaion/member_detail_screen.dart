@@ -10,6 +10,7 @@ import 'package:mess_demo_apk1/features/customer_requests/presentation/request_c
     show StatusPill;
 import 'package:mess_demo_apk1/features/members/flexible/data/flexible_members_out.dart';
 import 'package:mess_demo_apk1/features/members/monthly/data/monthly_members_out.dart';
+import 'package:mess_demo_apk1/features/members/presentaion/member_scans_section.dart';
 
 /// One row of the owner's monthly or flexible member list, in one shape for the member
 /// cards and the member detail screen. Only data already in the list row; any value may
@@ -18,6 +19,7 @@ class OwnerMemberView {
   const OwnerMemberView({
     required this.isMonthly,
     required this.userId,
+    this.memberId,
     this.name,
     this.phone,
     this.mealName,
@@ -34,15 +36,18 @@ class OwnerMemberView {
     this.carryForwardPoints,
     this.isExtendible,
     this.extendedDays,
+    this.isCombo = false,
   });
 
   factory OwnerMemberView.monthly(MessMemberOut m) {
     return OwnerMemberView(
       isMonthly: true,
       userId: m.user_id,
+      memberId: m.memberId,
       name: m.memberName,
       phone: m.memberPhone,
-      mealName: m.foodTypeName,
+      mealName: m.meals.label ?? m.foodTypeName,
+      isCombo: m.meals.isCombo,
       serviceOfferedName: m.serviceOfferedName,
       serviceTypeName: m.serviceTypeName,
       status: m.status,
@@ -64,6 +69,7 @@ class OwnerMemberView {
     return OwnerMemberView(
       isMonthly: false,
       userId: m.user_id,
+      memberId: m.memberId,
       name: m.memberName,
       phone: m.memberPhone,
       mealName: m.foodTypeName,
@@ -81,6 +87,9 @@ class OwnerMemberView {
 
   final bool isMonthly;
   final int userId;
+
+  /// The member row id (`member_id`), used for the scan history; null when not sent.
+  final int? memberId;
   final String? name;
   final String? phone;
   final String? mealName;
@@ -99,6 +108,9 @@ class OwnerMemberView {
   final int? carryForwardPoints;
   final bool? isExtendible;
   final int? extendedDays;
+
+  /// A combo package member: [mealName] lists all its meals ("Lunch + Dinner").
+  final bool isCombo;
 
   /// The member's name, or "Member #id" (the user id) when the server sent none.
   String displayName(AppLocalizations l) {
@@ -255,7 +267,10 @@ class MemberDetailScreen extends ConsumerWidget {
               title: l.text('ownerMembers.sectionBasic'),
               rows: [
                 (l.text('ownerMembers.phone'), _dash(member.phone)),
-                (l.text('ownerMembers.meal'), _dash(member.mealName)),
+                (
+                  l.text(member.isCombo ? 'combo.members.meals' : 'ownerMembers.meal'),
+                  _dash(member.mealName),
+                ),
                 (l.text('ownerMembers.packageKind'), member.kindLabel(l)),
                 (l.text('ownerMembers.service'), _dash(member.serviceLine)),
               ],
@@ -313,6 +328,15 @@ class MemberDetailScreen extends ConsumerWidget {
                       '${member.carryForwardPoints}',
                     ),
                 ],
+              ),
+            ],
+
+            if (member.memberId != null) ...[
+              const SizedBox(height: 12),
+              MemberScansSection(
+                l: l,
+                isMonthly: member.isMonthly,
+                memberId: member.memberId!,
               ),
             ],
           ],

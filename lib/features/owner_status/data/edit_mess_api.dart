@@ -26,8 +26,22 @@ class EditMessApiService {
     return _put('/messes/me/off-days', {'off_days': offDays});
   }
 
-  Future<void> saveMonthlyConfigs(List<Map<String, dynamic>> configs) {
-    return _put('/messes/me/monthly-configs', {'monthly_configs': configs});
+  /// [comboConfigs] (combo packages) is always the FULL list when the app sends it: the
+  /// server keeps the stored combos only when the key is left out.
+  Future<void> saveMonthlyConfigs(
+    List<Map<String, dynamic>> configs, {
+    List<Map<String, dynamic>>? comboConfigs,
+  }) {
+    return _put('/messes/me/monthly-configs', {
+      'monthly_configs': configs,
+      if (comboConfigs != null) 'combo_configs': comboConfigs,
+    });
+  }
+
+  /// [serviceTypeIds] is the full list of kinds the mess offers: 0 = Veg, 1 = Non-veg.
+  /// The server answers 409 with a message when a removed kind is still in use.
+  Future<void> saveServiceTypes(List<int> serviceTypeIds) {
+    return _put('/messes/me/service-types', {'service_type_ids': serviceTypeIds});
   }
 
   Future<void> saveFlexibleConfigs(List<Map<String, dynamic>> configs) {

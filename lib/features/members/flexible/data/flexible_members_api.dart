@@ -9,9 +9,11 @@ import 'package:mess_demo_apk1/features/members/flexible/data/flexible_members_o
 class MessFlexibleMembers {
   const MessFlexibleMembers();
 
-  Future<List<MessFlexibleMemberOut>> getMessMember() async {
+  Future<List<MessFlexibleMemberOut>> getMessMember({int? foodTypeId}) async {
     final response = await ApiClient.instance.get(
-      '/accept_flexible_members/flexible_members',
+      foodTypeId == null
+          ? '/accept_flexible_members/flexible_members'
+          : '/accept_flexible_members/flexible_members?food_type_id=$foodTypeId',
     );
 
     if (response.statusCode == 200) {

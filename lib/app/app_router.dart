@@ -12,6 +12,7 @@ import 'package:mess_demo_apk1/features/customer_requests/presentation/my_reques
 import 'package:mess_demo_apk1/features/customer_form/presentation/screens/customer_form_screen.dart';
 import 'package:mess_demo_apk1/features/customer_search/presenation/search_mess.dart';
 import 'package:mess_demo_apk1/features/owner_qr/presentation/owner_qr_screen.dart';
+import 'package:mess_demo_apk1/features/menu/presentation/owner_menu_screen.dart';
 import 'package:mess_demo_apk1/features/scan/presentation/scan_screen.dart';
 import 'package:mess_demo_apk1/features/wallets/presentation/my_wallets_screen.dart';
 import 'package:mess_demo_apk1/features/wallets/presentation/wallet_detail_screen.dart';
@@ -66,6 +67,7 @@ class AppRouter {
       RouteConstants.customerDashboard => const CustomerShellScreen(),
       RouteConstants.myRequests => const MyRequestsScreen(),
       RouteConstants.ownerQr => const OwnerQrScreen(),
+      RouteConstants.ownerMenu => const OwnerMenuScreen(),
       RouteConstants.scan => const ScanScreen(),
       RouteConstants.myWallets => const MyWalletsScreen(),
       // Without its argument the detail has nothing to show: the list instead.

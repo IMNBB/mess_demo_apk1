@@ -1,13 +1,19 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mess_demo_apk1/core/localization/app_localizations.dart';
 import 'package:mess_demo_apk1/core/localization/localization_controller.dart';
+import 'package:mess_demo_apk1/core/network/api_error_text.dart';
 import 'package:mess_demo_apk1/core/theme/app_colors.dart';
 import 'package:mess_demo_apk1/core/widgets/layout/app_scaffold.dart';
 import 'package:mess_demo_apk1/features/members/monthly/data/monthly_members_out.dart';
+import 'package:mess_demo_apk1/features/owner_grouping/customer_group_key.dart';
 import 'package:mess_demo_apk1/features/members/flexible/data/flexible_members_out.dart';
 import 'package:mess_demo_apk1/features/members/presentaion/member_detail_screen.dart';
 import 'package:mess_demo_apk1/features/members/provider/member_provider.dart';
+import 'package:mess_demo_apk1/features/owner_status/data/owner_mess_out.dart';
+import 'package:mess_demo_apk1/features/owner_status/presentation/provider/future_provider.dart';
 
 class MembersScreen extends ConsumerStatefulWidget {
   const MembersScreen({super.key, this.embedded = false});
@@ -23,11 +29,72 @@ class MembersScreen extends ConsumerStatefulWidget {
 class _MembersScreenState extends ConsumerState<MembersScreen> {
   int _selectedTab = 0;
 
+  /// The meal chip the owner picked (`food_type_id`; null = All meals). Until the owner
+  /// picks one, the first offered meal (Breakfast, Lunch, Dinner order) is used.
+  int? _mealFilter;
+  bool _mealChosen = false;
+
+  /// The last loaded lists, kept on screen while another meal chip loads.
+  MembersData? _lastData;
+
+  /// Text-only search over the loaded rows (name or phone). [_query] is the debounced
+  /// text the list filters by; it survives meal chip / tab changes and dies with the screen.
+  final TextEditingController _searchController = TextEditingController();
+  Timer? _searchDebounce;
+  bool _searchOpen = false;
+  String _query = '';
+
   @override
+  void dispose() {
+    _searchDebounce?.cancel();
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _onSearchChanged(String text) {
+    _searchDebounce?.cancel();
+    _searchDebounce = Timer(const Duration(milliseconds: 250), () {
+      if (!mounted) return;
+      setState(() => _query = text);
+    });
+    // Rebuild now so the clear (x) button follows the text.
+    setState(() {});
+  }
+
+  void _clearSearch() {
+    _searchDebounce?.cancel();
+    _searchController.clear();
+    setState(() => _query = '');
+  }
+
+  void _toggleSearch() {
+    _searchDebounce?.cancel();
+    setState(() {
+      if (_searchOpen) {
+        _searchController.clear();
+        _query = '';
+      }
+      _searchOpen = !_searchOpen;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
-    final membersAsync = ref.watch(membersFutureProvider);
     final l = AppLocalizations(ref.watch(selectedLanguageProvider));
+    final mess = ref.watch(messDetailsFutureProvider);
+    final meals = _offeredMeals(mess.valueOrNull?.foodTypes ?? const []);
+    final int? filter = _mealChosen
+        ? _mealFilter
+        : (meals.isEmpty ? null : meals.first.id);
+    // The default chip needs the mess meals: wait for them (a failure shows all meals).
+    final waitingForMess = !_mealChosen && mess.isLoading;
+    final membersAsync = waitingForMess
+        ? null
+        : ref.watch(membersFutureProvider(filter));
+    String? filterName;
+    for (final meal in meals) {
+      if (meal.id == filter) filterName = _mealLabel(l, meal.name);
+    }
 
     final content = Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -39,27 +106,85 @@ class _MembersScreenState extends ConsumerState<MembersScreen> {
                     : () {
                         Navigator.pop(context);
                       },
+                onSearch: _toggleSearch,
+                searchOpen: _searchOpen,
               ),
+
+              if (_searchOpen) ...[
+                const SizedBox(height: 8),
+
+                _MembersSearchField(
+                  l: l,
+                  controller: _searchController,
+                  onChanged: _onSearchChanged,
+                  onClear: _clearSearch,
+                ),
+              ],
 
               const SizedBox(height: 16),
 
+              if (meals.isNotEmpty) ...[
+                _MealFilterRow(
+                  l: l,
+                  meals: meals,
+                  selectedId: filter,
+                  onChanged: (id) {
+                    setState(() {
+                      _mealChosen = true;
+                      _mealFilter = id;
+                    });
+                  },
+                ),
+
+                const SizedBox(height: 12),
+              ],
+
               Expanded(
-                child: membersAsync.when(
+                child: membersAsync == null
+                    ? const Center(child: CircularProgressIndicator())
+                    : membersAsync.when(
                   loading: () {
-                    return const Center(child: CircularProgressIndicator());
+                    final old = _lastData;
+                    if (old == null) {
+                      return const Center(child: CircularProgressIndicator());
+                    }
+                    // Keep the old list visible while the chosen meal loads.
+                    return Column(
+                      children: [
+                        const LinearProgressIndicator(minHeight: 3),
+                        const SizedBox(height: 8),
+                        Expanded(
+                          child: _MembersContent(
+                            l: l,
+                            monthlyMembers: old.monthly,
+                            flexibleMembers: old.flexible,
+                            selectedTab: _selectedTab,
+                            onTabChanged: (index) {
+                              setState(() {
+                                _selectedTab = index;
+                              });
+                            },
+                            onRefresh: () async {},
+                            filterMealName: filterName,
+                            query: _query,
+                          ),
+                        ),
+                      ],
+                    );
                   },
 
                   error: (error, stackTrace) {
                     return _MembersErrorState(
                       l: l,
-                      message: error.toString(),
+                      message: apiErrorText(error, l),
                       onRetry: () {
-                        ref.invalidate(membersFutureProvider);
+                        ref.invalidate(membersFutureProvider(filter));
                       },
                     );
                   },
 
                   data: (data) {
+                    _lastData = data;
                     return _MembersContent(
                       l: l,
                       monthlyMembers: data.monthly,
@@ -71,8 +196,10 @@ class _MembersScreenState extends ConsumerState<MembersScreen> {
                         });
                       },
                       onRefresh: () async {
-                        await ref.refresh(membersFutureProvider.future);
+                        await ref.refresh(membersFutureProvider(filter).future);
                       },
+                      filterMealName: filterName,
+                      query: _query,
                     );
                   },
                 ),
@@ -103,9 +230,18 @@ class _MembersScreenState extends ConsumerState<MembersScreen> {
 // ============================================================
 
 class _MembersHeader extends StatelessWidget {
-  const _MembersHeader({required this.l, required this.onBack});
+  const _MembersHeader({
+    required this.l,
+    required this.onBack,
+    required this.onSearch,
+    required this.searchOpen,
+  });
 
   final AppLocalizations l;
+
+  /// Opens / closes the search field (closing clears the text).
+  final VoidCallback onSearch;
+  final bool searchOpen;
 
   /// Null inside the owner shell: there is no back button on a tab.
   final VoidCallback? onBack;
@@ -134,13 +270,67 @@ class _MembersHeader extends StatelessWidget {
         const Spacer(),
 
         IconButton(
-          onPressed: () {},
+          onPressed: onSearch,
           tooltip: l.text('nav.search'),
-          icon: const Icon(Icons.search_rounded),
+          icon: Icon(searchOpen ? Icons.close_rounded : Icons.search_rounded),
         ),
       ],
     );
   }
+}
+
+// ============================================================
+// SEARCH FIELD AND MATCHING (text only: name or phone)
+// ============================================================
+
+class _MembersSearchField extends StatelessWidget {
+  const _MembersSearchField({
+    required this.l,
+    required this.controller,
+    required this.onChanged,
+    required this.onClear,
+  });
+
+  final AppLocalizations l;
+  final TextEditingController controller;
+  final ValueChanged<String> onChanged;
+  final VoidCallback onClear;
+
+  @override
+  Widget build(BuildContext context) {
+    return TextField(
+      controller: controller,
+      autofocus: true,
+      onChanged: onChanged,
+      textInputAction: TextInputAction.search,
+      decoration: InputDecoration(
+        hintText: l.text('ownerMembers.searchHint'),
+        prefixIcon: const Icon(Icons.search_rounded),
+        suffixIcon: controller.text.isEmpty
+            ? null
+            : IconButton(
+                onPressed: onClear,
+                tooltip: l.text('joinMess.clearSearch'),
+                icon: const Icon(Icons.close_rounded),
+              ),
+      ),
+    );
+  }
+}
+
+String _digitsOnly(String text) => text.replaceAll(RegExp(r'[^0-9]'), '');
+
+/// True when [member]'s name or phone contains [query] (trimmed, case-insensitive; digits
+/// also match a phone written with spaces, dashes or a +). An empty query matches all.
+bool _memberMatches(OwnerMemberView member, String query) {
+  final q = query.trim().toLowerCase();
+  if (q.isEmpty) return true;
+  final name = (member.name ?? '').toLowerCase();
+  if (name.contains(q)) return true;
+  final phone = (member.phone ?? '').toLowerCase();
+  if (phone.contains(q)) return true;
+  final qDigits = _digitsOnly(q);
+  return qDigits.isNotEmpty && _digitsOnly(phone).contains(qDigits);
 }
 
 // ============================================================
@@ -155,9 +345,17 @@ class _MembersContent extends StatelessWidget {
     required this.onTabChanged,
     required this.onRefresh,
     required this.l,
+    this.filterMealName,
+    this.query = '',
   });
 
   final AppLocalizations l;
+
+  /// The meal the list is filtered to; null when it shows all meals.
+  final String? filterMealName;
+
+  /// Search text (name or phone); empty = no filter.
+  final String query;
 
   final List<MessMemberOut> monthlyMembers;
   final List<MessFlexibleMemberOut> flexibleMembers;
@@ -169,7 +367,38 @@ class _MembersContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final totalMembers = monthlyMembers.length + flexibleMembers.length;
+    // One list per person: the monthly and flexible rows merged by customerGroupKey.
+    // Tab 0 = All, 1 = Monthly only, 2 = Flexible only.
+    var monthlyViews = monthlyMembers.map(OwnerMemberView.monthly).toList();
+    var flexibleViews = flexibleMembers.map(OwnerMemberView.flexible).toList();
+    final searching = query.trim().isNotEmpty;
+    if (searching) {
+      // A person is kept (with all their meal rows) when any of their rows matches.
+      final matching = <String>{};
+      for (final group in groupByCustomer<OwnerMemberView>([
+        ...monthlyViews,
+        ...flexibleViews,
+      ])) {
+        if (group.rows.any((row) => _memberMatches(row, query))) {
+          matching.add(group.key);
+        }
+      }
+      monthlyViews = monthlyViews
+          .where((row) => matching.contains(customerGroupKey(row)))
+          .toList();
+      flexibleViews = flexibleViews
+          .where((row) => matching.contains(customerGroupKey(row)))
+          .toList();
+    }
+    final people = groupByCustomer<OwnerMemberView>([
+      ...monthlyViews,
+      ...flexibleViews,
+    ]);
+    final shown = groupByCustomer<OwnerMemberView>([
+      if (selectedTab != 2) ...monthlyViews,
+      if (selectedTab != 1) ...flexibleViews,
+    ]);
+    final totalMembers = people.length;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -179,8 +408,8 @@ class _MembersContent extends StatelessWidget {
         // ============================================================
         _MembersSummaryCard(
           l: l,
-          monthlyCount: monthlyMembers.length,
-          flexibleCount: flexibleMembers.length,
+          monthlyCount: monthlyViews.length,
+          flexibleCount: flexibleViews.length,
           totalCount: totalMembers,
         ),
 
@@ -192,8 +421,9 @@ class _MembersContent extends StatelessWidget {
         _MemberTypeSelector(
           l: l,
           selectedIndex: selectedTab,
-          monthlyCount: monthlyMembers.length,
-          flexibleCount: flexibleMembers.length,
+          allCount: totalMembers,
+          monthlyCount: monthlyViews.length,
+          flexibleCount: flexibleViews.length,
           onChanged: onTabChanged,
         ),
 
@@ -205,12 +435,90 @@ class _MembersContent extends StatelessWidget {
         Expanded(
           child: RefreshIndicator(
             onRefresh: onRefresh,
-            child: selectedTab == 0
-                ? _MonthlyMembersList(members: monthlyMembers, l: l)
-                : _FlexibleMembersList(members: flexibleMembers, l: l),
+            child: _MembersList(
+              groups: shown,
+              tab: selectedTab,
+              l: l,
+              filterMealName: filterMealName,
+              query: query,
+            ),
           ),
         ),
       ],
+    );
+  }
+}
+
+// ============================================================
+// MEAL FILTER (chips)
+// ============================================================
+
+/// The meals of the mess in the order Breakfast, Lunch, Dinner (a meal with another name
+/// comes after them, by id).
+List<OwnerMessNamedItem> _offeredMeals(List<OwnerMessNamedItem> foodTypes) {
+  int rank(OwnerMessNamedItem meal) {
+    return switch (meal.name.trim().toLowerCase()) {
+      'breakfast' => 0,
+      'lunch' => 1,
+      'dinner' => 2,
+      _ => 3,
+    };
+  }
+
+  final sorted = [...foodTypes];
+  sorted.sort((a, b) {
+    final byRank = rank(a).compareTo(rank(b));
+    return byRank != 0 ? byRank : a.id.compareTo(b.id);
+  });
+  return sorted;
+}
+
+/// The meal name in the app language when it is Breakfast, Lunch or Dinner; the server
+/// name otherwise.
+String _mealLabel(AppLocalizations l, String name) {
+  return switch (name.trim().toLowerCase()) {
+    'breakfast' => l.text('meal.breakfast'),
+    'lunch' => l.text('meal.lunch'),
+    'dinner' => l.text('meal.dinner'),
+    _ => name,
+  };
+}
+
+/// One chip per offered meal, then "All meals" (selectedId null).
+class _MealFilterRow extends StatelessWidget {
+  const _MealFilterRow({
+    required this.l,
+    required this.meals,
+    required this.selectedId,
+    required this.onChanged,
+  });
+
+  final AppLocalizations l;
+  final List<OwnerMessNamedItem> meals;
+  final int? selectedId;
+  final ValueChanged<int?> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          for (final meal in meals) ...[
+            ChoiceChip(
+              label: Text(_mealLabel(l, meal.name)),
+              selected: selectedId == meal.id,
+              onSelected: (_) => onChanged(meal.id),
+            ),
+            const SizedBox(width: 8),
+          ],
+          ChoiceChip(
+            label: Text(l.text('ownerMembers.allMeals')),
+            selected: selectedId == null,
+            onSelected: (_) => onChanged(null),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -339,6 +647,7 @@ class _MemberTypeSelector extends StatelessWidget {
   const _MemberTypeSelector({
     required this.l,
     required this.selectedIndex,
+    required this.allCount,
     required this.monthlyCount,
     required this.flexibleCount,
     required this.onChanged,
@@ -348,6 +657,7 @@ class _MemberTypeSelector extends StatelessWidget {
 
   final int selectedIndex;
 
+  final int allCount;
   final int monthlyCount;
   final int flexibleCount;
 
@@ -367,9 +677,9 @@ class _MemberTypeSelector extends StatelessWidget {
         children: [
           Expanded(
             child: _MemberTab(
-              label: l.text('ownerMembers.kindMonthly'),
-              count: monthlyCount,
-              icon: Icons.calendar_month_rounded,
+              label: l.text('ownerGroup.all'),
+              count: allCount,
+              icon: Icons.people_alt_rounded,
               selected: selectedIndex == 0,
               onTap: () {
                 onChanged(0);
@@ -381,12 +691,26 @@ class _MemberTypeSelector extends StatelessWidget {
 
           Expanded(
             child: _MemberTab(
-              label: l.text('ownerMembers.kindFlexible'),
-              count: flexibleCount,
-              icon: Icons.event_repeat_rounded,
+              label: l.text('ownerMembers.kindMonthly'),
+              count: monthlyCount,
+              icon: Icons.calendar_month_rounded,
               selected: selectedIndex == 1,
               onTap: () {
                 onChanged(1);
+              },
+            ),
+          ),
+
+          const SizedBox(width: 4),
+
+          Expanded(
+            child: _MemberTab(
+              label: l.text('ownerMembers.kindFlexible'),
+              count: flexibleCount,
+              icon: Icons.event_repeat_rounded,
+              selected: selectedIndex == 2,
+              onTap: () {
+                onChanged(2);
               },
             ),
           ),
@@ -473,75 +797,267 @@ class _MemberTab extends StatelessWidget {
 }
 
 // ============================================================
-// MONTHLY MEMBERS LIST
+// MEMBERS LIST (one card per person)
 // ============================================================
 
-class _MonthlyMembersList extends StatelessWidget {
-  const _MonthlyMembersList({required this.members, required this.l});
+/// The members of the chosen tab, one card per person. A person with one membership gets
+/// the same card as before; a person with several gets one card with a row per meal.
+class _MembersList extends StatelessWidget {
+  const _MembersList({
+    required this.groups,
+    required this.tab,
+    required this.l,
+    this.filterMealName,
+    this.query = '',
+  });
 
-  final List<MessMemberOut> members;
+  final List<CustomerGroup<OwnerMemberView>> groups;
+
+  /// Search text; when set and nothing matches, the "no match" text is shown.
+  final String query;
+
+  /// The meal the list is filtered to; null when it shows all meals.
+  final String? filterMealName;
+
+  /// 0 = All, 1 = Monthly, 2 = Flexible.
+  final int tab;
   final AppLocalizations l;
 
   @override
   Widget build(BuildContext context) {
-    if (members.isEmpty) {
+    if (groups.isEmpty && query.trim().isNotEmpty) {
+      return _EmptyMembersState(
+        icon: Icons.search_off_rounded,
+        title: l
+            .text('ownerMembers.searchNoMatch')
+            .replaceAll('{text}', query.trim()),
+        message: '',
+      );
+    }
+
+    if (groups.isEmpty && filterMealName != null) {
       return _EmptyMembersState(
         icon: Icons.people_outline_rounded,
-        title: l.text('ownerMembers.emptyMonthlyTitle'),
-        message: l.text('ownerMembers.emptyMonthlyMessage'),
+        title: l
+            .text('ownerMembers.emptyForMeal')
+            .replaceAll('{meal}', filterMealName!),
+        message: l.text('ownerGroup.noMembersMessage'),
       );
+    }
+
+    if (groups.isEmpty) {
+      return switch (tab) {
+        1 => _EmptyMembersState(
+          icon: Icons.people_outline_rounded,
+          title: l.text('ownerMembers.emptyMonthlyTitle'),
+          message: l.text('ownerMembers.emptyMonthlyMessage'),
+        ),
+        2 => _EmptyMembersState(
+          icon: Icons.event_repeat_rounded,
+          title: l.text('ownerMembers.emptyFlexibleTitle'),
+          message: l.text('ownerMembers.emptyFlexibleMessage'),
+        ),
+        _ => _EmptyMembersState(
+          icon: Icons.people_outline_rounded,
+          title: l.text('ownerGroup.noMembersTitle'),
+          message: l.text('ownerGroup.noMembersMessage'),
+        ),
+      };
     }
 
     return ListView.separated(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.only(bottom: 20),
-      itemCount: members.length,
+      itemCount: groups.length,
       separatorBuilder: (_, __) {
         return const SizedBox(height: 10);
       },
       itemBuilder: (context, index) {
-        return _OwnerMemberCard(
-          member: OwnerMemberView.monthly(members[index]),
-          l: l,
-        );
+        final rows = groups[index].rows;
+        if (rows.length == 1) {
+          return _OwnerMemberCard(member: rows.first, l: l);
+        }
+        return _OwnerMemberGroupCard(members: rows, l: l);
       },
     );
   }
 }
 
 // ============================================================
-// FLEXIBLE MEMBERS LIST
+// MEMBER GROUP CARD (a person with several meal memberships)
 // ============================================================
 
-class _FlexibleMembersList extends StatelessWidget {
-  const _FlexibleMembersList({required this.members, required this.l});
+/// Name and phone once, then a row per meal membership (meal, status, coins left, days
+/// left). Tapping a meal row opens the member detail screen of that membership.
+class _OwnerMemberGroupCard extends StatelessWidget {
+  const _OwnerMemberGroupCard({required this.members, required this.l});
 
-  final List<MessFlexibleMemberOut> members;
+  final List<OwnerMemberView> members;
   final AppLocalizations l;
 
   @override
   Widget build(BuildContext context) {
-    if (members.isEmpty) {
-      return _EmptyMembersState(
-        icon: Icons.event_repeat_rounded,
-        title: l.text('ownerMembers.emptyFlexibleTitle'),
-        message: l.text('ownerMembers.emptyFlexibleMessage'),
-      );
+    // The first row that has a name / phone speaks for the person.
+    OwnerMemberView first = members.first;
+    for (final member in members) {
+      if (member.name != null && member.name!.trim().isNotEmpty) {
+        first = member;
+        break;
+      }
     }
+    final phone = members
+        .map((member) => member.phone)
+        .firstWhere((value) => value != null, orElse: () => null);
+    final name = first.displayName(l);
+    final hasName = first.name != null && first.name!.trim().isNotEmpty;
 
-    return ListView.separated(
-      physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.only(bottom: 20),
-      itemCount: members.length,
-      separatorBuilder: (_, __) {
-        return const SizedBox(height: 10);
-      },
-      itemBuilder: (context, index) {
-        return _OwnerMemberCard(
-          member: OwnerMemberView.flexible(members[index]),
-          l: l,
-        );
-      },
+    return _MemberPanel(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              _MemberAvatar(
+                text: hasName ? name.trim().characters.first.toUpperCase() : '#',
+              ),
+
+              const SizedBox(width: 12),
+
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+
+                    if (phone != null) ...[
+                      const SizedBox(height: 3),
+
+                      Text(
+                        phone,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: AppColors.textMuted,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+
+              Text(
+                l
+                    .text('ownerGroup.mealsCount')
+                    .replaceAll('{n}', '${members.length}'),
+                style: const TextStyle(
+                  color: AppColors.primary,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 12),
+
+          for (final member in members) _MealMembershipRow(member: member, l: l),
+        ],
+      ),
+    );
+  }
+}
+
+class _MealMembershipRow extends StatelessWidget {
+  const _MealMembershipRow({required this.member, required this.l});
+
+  final OwnerMemberView member;
+  final AppLocalizations l;
+
+  @override
+  Widget build(BuildContext context) {
+    final status = member.status;
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(AppRadius.chip),
+          onTap: () {
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => MemberDetailScreen(member: member),
+              ),
+            );
+          },
+          child: Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              border: Border.all(color: AppColors.border),
+              borderRadius: BorderRadius.circular(AppRadius.chip),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        '${_safeText(member.mealName)} · ${member.kindLabel(l)}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+
+                    if (status != null) ...[
+                      const SizedBox(width: 8),
+
+                      OwnerMemberStatusPill(status: status, l: l),
+                    ],
+                  ],
+                ),
+
+                const SizedBox(height: 10),
+
+                Row(
+                  children: [
+                    Expanded(
+                      child: _MemberDetail(
+                        icon: Icons.monetization_on_rounded,
+                        label: l.text('ownerMembers.coinsLeft'),
+                        value: _safeText(member.coinsLeft),
+                      ),
+                    ),
+
+                    Expanded(
+                      child: _MemberDetail(
+                        icon: Icons.hourglass_bottom_rounded,
+                        label: l.text('ownerMembers.daysLeft'),
+                        value: _safeText(member.daysLeftText(l)),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

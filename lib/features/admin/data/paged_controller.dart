@@ -74,8 +74,15 @@ class PagedController<T> extends ChangeNotifier {
   }
 
   /// Loads the next page; ignored while another load runs or when there is no more.
-  Future<void> loadMore() async {
+  ///
+  /// [fromScroll] is true when reaching the end of the list asked for it: that is
+  /// ignored while the last load-more failed (for example 429, too many requests), so
+  /// only the 'Try again' button retries.
+  Future<void> loadMore({bool fromScroll = false}) async {
     if (_isLoading || _isLoadingMore || !_hasMore || _error != null) {
+      return;
+    }
+    if (fromScroll && _loadMoreError != null) {
       return;
     }
     final generation = _generation;

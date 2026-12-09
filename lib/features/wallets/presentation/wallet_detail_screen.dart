@@ -9,6 +9,8 @@ import 'package:mess_demo_apk1/features/admin/data/admin_json.dart'
     show formatDate, formatDateTime;
 import 'package:mess_demo_apk1/features/customer_requests/data/my_request.dart';
 import 'package:mess_demo_apk1/features/customer_requests/presentation/request_card.dart';
+import 'package:mess_demo_apk1/features/menu/presentation/member_menu_sections.dart';
+import 'package:mess_demo_apk1/features/menu/provider/menu_providers.dart';
 import 'package:mess_demo_apk1/features/wallets/data/my_wallet.dart';
 import 'package:mess_demo_apk1/features/wallets/presentation/wallet_widgets.dart';
 import 'package:mess_demo_apk1/features/wallets/provider/my_wallets_provider.dart';
@@ -33,6 +35,7 @@ class WalletDetailScreen extends ConsumerWidget {
 
   Future<void> _refresh(WidgetRef ref) async {
     ref.invalidate(walletRowProvider(_key));
+    ref.invalidate(walletMenuProvider(_key));
     await ref.read(walletScansProvider(_key).notifier).reload();
   }
 
@@ -94,6 +97,9 @@ class WalletDetailScreen extends ConsumerWidget {
                   children: [
                     _WalletSummary(wallet: wallet, l: l),
                     const SizedBox(height: 24),
+                    // The menu only exists for a live wallet (active or blocked).
+                    if (wallet.status == 'active' || wallet.status == 'frozen')
+                      WalletWeekMenuSection(walletKey: _key),
                     _ScanHistory(walletKey: _key, l: l),
                   ],
                 );
@@ -116,7 +122,7 @@ class _WalletSummary extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     const muted = TextStyle(color: AppColors.textMuted);
-    final mealName = wallet.foodTypeName;
+    final mealName = wallet.mealLabel;
     final timeLine = walletTimeLine(l, wallet);
     final startDate = wallet.startDate;
     final endDate = wallet.endDate;

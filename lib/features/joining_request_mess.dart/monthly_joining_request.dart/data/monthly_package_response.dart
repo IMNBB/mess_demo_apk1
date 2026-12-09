@@ -1,3 +1,5 @@
+import 'package:mess_demo_apk1/features/combo/data/combo_package.dart';
+
 /// Answer of the monthly and the flexible create/cancel endpoints (same shape):
 /// `request_id`, the four single ids, `status`, `requested_at`, `expires_at`,
 /// `cancel_until_at` and `rejection_reason`. Datetimes are UTC with a trailing `Z`.
@@ -13,6 +15,7 @@ class PackageRequestResponse {
     required this.expiresAt,
     this.rejectionReason,
     this.cancelUntilAt,
+    this.meals = const MealList(),
   });
 
   final int requestId;
@@ -25,6 +28,9 @@ class PackageRequestResponse {
   final DateTime expiresAt;
   final String? rejectionReason;
   final DateTime? cancelUntilAt;
+
+  /// The meals of the request (`meal_ids`, `meal_names`, `is_combo`).
+  final MealList meals;
 
   factory PackageRequestResponse.fromJson(Map<String, dynamic> j) =>
       PackageRequestResponse(
@@ -40,5 +46,6 @@ class PackageRequestResponse {
         cancelUntilAt: j['cancel_until_at'] == null
             ? null
             : DateTime.parse(j['cancel_until_at'] as String),
+        meals: MealList.fromJson(j),
       );
 }
