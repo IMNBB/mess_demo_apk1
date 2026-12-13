@@ -22,10 +22,10 @@ class AdminPackageRequest {
     required this.noOfCoinsRequested,
   });
 
-  final int requestId;
-  final int userId;
+  final String requestId;
+  final String userId;
   final String? userEmail;
-  final int messId;
+  final String messId;
   final String? messName;
   final int packageTypeId;
   final List<int> foodTypeIds;
@@ -44,10 +44,10 @@ class AdminPackageRequest {
 
   factory AdminPackageRequest.fromJson(Map<String, dynamic> json) {
     return AdminPackageRequest(
-      requestId: asInt(json['request_id']),
-      userId: asInt(json['user_id']),
+      requestId: asString(json['request_id']),
+      userId: asString(json['user_id']),
       userEmail: asStringOrNull(json['user_email']),
-      messId: asInt(json['mess_id']),
+      messId: asString(json['mess_id']),
       messName: asStringOrNull(json['mess_name']),
       packageTypeId: asInt(json['package_type_id']),
       foodTypeIds: asIntList(json['food_type_ids']),
@@ -99,14 +99,14 @@ class AdminWallet {
 
   /// `monthly` or `flexible`.
   final String walletKind;
-  final int walletId;
+  final String walletId;
   final int walletTypeId;
-  final int? memberId;
-  final int requestId;
-  final int? previousWalletId;
-  final int userId;
+  final String? memberId;
+  final String requestId;
+  final String? previousWalletId;
+  final String userId;
   final String? userEmail;
-  final int messId;
+  final String messId;
   final String messName;
   final int packageTypeId;
   final int foodTypeId;
@@ -128,14 +128,14 @@ class AdminWallet {
   factory AdminWallet.fromJson(Map<String, dynamic> json) {
     return AdminWallet(
       walletKind: asString(json['wallet_kind']),
-      walletId: asInt(json['wallet_id']),
+      walletId: asString(json['wallet_id']),
       walletTypeId: asInt(json['wallet_type_id']),
-      memberId: asIntOrNull(json['member_id']),
-      requestId: asInt(json['request_id']),
-      previousWalletId: asIntOrNull(json['previous_wallet_id']),
-      userId: asInt(json['user_id']),
+      memberId: asStringOrNull(json['member_id']),
+      requestId: asString(json['request_id']),
+      previousWalletId: asStringOrNull(json['previous_wallet_id']),
+      userId: asString(json['user_id']),
       userEmail: asStringOrNull(json['user_email']),
-      messId: asInt(json['mess_id']),
+      messId: asString(json['mess_id']),
       messName: asString(json['mess_name']),
       packageTypeId: asInt(json['package_type_id']),
       foodTypeId: asInt(json['food_type_id']),
@@ -175,11 +175,11 @@ class AdminTransaction {
     required this.createdAt,
   });
 
-  final int transactionId;
-  final int walletId;
-  final int userId;
+  final String transactionId;
+  final String walletId;
+  final String userId;
   final String? userEmail;
-  final int messId;
+  final String messId;
   final String? messName;
   final int foodTypeId;
   final int serviceOfferedId;
@@ -194,11 +194,11 @@ class AdminTransaction {
 
   factory AdminTransaction.fromJson(Map<String, dynamic> json) {
     return AdminTransaction(
-      transactionId: asInt(json['transaction_id']),
-      walletId: asInt(json['wallet_id']),
-      userId: asInt(json['user_id']),
+      transactionId: asString(json['transaction_id']),
+      walletId: asString(json['wallet_id']),
+      userId: asString(json['user_id']),
       userEmail: asStringOrNull(json['user_email']),
-      messId: asInt(json['mess_id']),
+      messId: asString(json['mess_id']),
       messName: asStringOrNull(json['mess_name']),
       foodTypeId: asInt(json['food_type_id']),
       serviceOfferedId: asInt(json['service_offered_id']),
@@ -224,15 +224,15 @@ class AdminMemberAction {
   });
 
   final String message;
-  final int memberId;
-  final int? walletId;
+  final String memberId;
+  final String? walletId;
   final String status;
 
   factory AdminMemberAction.fromJson(Map<String, dynamic> json) {
     return AdminMemberAction(
       message: asString(json['message']),
-      memberId: asInt(json['member_id']),
-      walletId: asIntOrNull(json['wallet_id']),
+      memberId: asString(json['member_id']),
+      walletId: asStringOrNull(json['wallet_id']),
       status: asString(json['status']),
     );
   }

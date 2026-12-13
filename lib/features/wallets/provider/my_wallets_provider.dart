@@ -140,7 +140,7 @@ class WalletScansNotifier extends StateNotifier<WalletScansState> {
   }
 
   final RequestKind kind;
-  final int walletId;
+  final String walletId;
   final MyWalletsApiService _api = const MyWalletsApiService();
   int _generation = 0;
 
@@ -206,7 +206,7 @@ class WalletScansNotifier extends StateNotifier<WalletScansState> {
 }
 
 /// Key of one wallet: its kind and its id (records compare by value).
-typedef WalletKey = (RequestKind, int);
+typedef WalletKey = (RequestKind, String);
 
 final walletScansProvider = StateNotifierProvider.autoDispose
     .family<WalletScansNotifier, WalletScansState, WalletKey>(

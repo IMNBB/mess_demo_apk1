@@ -25,7 +25,6 @@ class OwnerMessNamedItem {
 /// The search result model (`customer_search/data/messOut.dart`) keeps the legacy keys.
 class OwnerMessOut {
   const OwnerMessOut({
-    required this.messId,
     required this.name,
     required this.address,
     required this.description,
@@ -44,7 +43,6 @@ class OwnerMessOut {
     this.comboConfigs = const [],
   });
 
-  final int messId;
   final String name;
   final String address;
   final String description;
@@ -75,7 +73,6 @@ class OwnerMessOut {
 
   factory OwnerMessOut.fromJson(Map<String, dynamic> json) {
     return OwnerMessOut(
-      messId: json['mess_id'] as int,
       name: json['name'] as String,
       address: json['address'] as String,
       description: json['description'] as String,

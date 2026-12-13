@@ -344,6 +344,8 @@ class _AddMessFormScreenState extends ConsumerState<AddMessFormScreen> {
               'addMess.timings.closedDaysSubtitle',
             ),
             dayLabel: (day) => localizations.text('day.$day'),
+            closedLabel: localizations.text('offDays.closed'),
+            openEveryDayLabel: localizations.text('offDays.none'),
             onPickStart: () => _pickTime(mealId, isStart: true),
             onPickEnd: () => _pickTime(mealId, isStart: false),
             onToggleOffDay: (day) => setState(() {
@@ -705,10 +707,15 @@ class _AddMessFormScreenState extends ConsumerState<AddMessFormScreen> {
               localizations.text('addMess.validation.timingRequired'),
             );
           }
-          // An end before the start is allowed (a window that crosses midnight).
           if (timing.start == timing.end) {
             return _showStepError(
               localizations.text('addMess.validation.timingInvalid'),
+            );
+          }
+          // A meal ends on the day it starts: it cannot run past midnight.
+          if (endsBeforeStart(timing.start!, timing.end!)) {
+            return _showStepError(
+              localizations.text('addMess.validation.timingPastMidnight'),
             );
           }
           if (timing.offDays.length >= 7) {

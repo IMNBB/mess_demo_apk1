@@ -22,13 +22,13 @@ class ActiveMembership {
     this.meals = const MealList(),
   });
 
-  final int messId;
+  final String messId;
   final String messName;
 
   /// `monthly` or `flexible`.
   final String packageKind;
-  final int? memberId;
-  final int? requestId;
+  final String? memberId;
+  final String? requestId;
   final int? foodTypeId;
   final int? serviceOfferedId;
   final int? serviceTypeId;
@@ -50,7 +50,7 @@ class ActiveMembership {
 
   /// The member's wallet id; null when the server sends none (the home card then opens
   /// the My wallets list instead of the detail).
-  final int? walletId;
+  final String? walletId;
 
   /// The meals of the membership (`meal_ids`, `meal_names`, `is_combo`): one for a
   /// single-meal wallet, 2 or more for a combo (then `foodTypeId` is only its first meal).
@@ -63,11 +63,11 @@ class ActiveMembership {
 
   factory ActiveMembership.fromJson(Map<String, dynamic> json) {
     return ActiveMembership(
-      messId: json['mess_id'] as int,
+      messId: json['mess_id'] as String,
       messName: json['mess_name'] as String? ?? '',
       packageKind: json['package_kind'] as String? ?? 'monthly',
-      memberId: json['member_id'] as int?,
-      requestId: json['request_id'] as int?,
+      memberId: json['member_id'] as String?,
+      requestId: json['request_id'] as String?,
       foodTypeId: json['food_type_id'] as int?,
       serviceOfferedId: json['service_offered_id'] as int?,
       serviceTypeId: json['service_type_id'] as int?,
@@ -78,7 +78,7 @@ class ActiveMembership {
       daysLeft: _int(json['days_left']),
       activateBy: _date(json['activate_by']),
       walletStatus: json['wallet_status'] as String?,
-      walletId: _int(json['wallet_id']),
+      walletId: json['wallet_id'] as String?,
       meals: MealList.fromJson(json),
     );
   }

@@ -8,7 +8,7 @@ class OwnerQr {
     this.imageBase64,
   });
 
-  final int qrId;
+  final String qrId;
   final bool isActive;
   final DateTime? generatedAt;
 
@@ -18,7 +18,7 @@ class OwnerQr {
   factory OwnerQr.fromJson(Map<String, dynamic> json) {
     final image = json['qr_image_base64'];
     return OwnerQr(
-      qrId: json['qr_id'] as int,
+      qrId: json['qr_id'] as String,
       isActive: json['is_active'] as bool? ?? true,
       generatedAt: json['generated_at'] is String
           ? DateTime.tryParse(json['generated_at'] as String)
@@ -39,7 +39,7 @@ class OwnerQrHistoryItem {
     this.scanCount = 0,
   });
 
-  final int qrCodeId;
+  final String qrCodeId;
   final bool isActive;
   final DateTime? generatedAt;
   final DateTime? revokedAt;
@@ -53,7 +53,7 @@ class OwnerQrHistoryItem {
     final count = json['scan_count'];
     final reason = json['revoke_reason'];
     return OwnerQrHistoryItem(
-      qrCodeId: json['qr_code_id'] as int,
+      qrCodeId: json['qr_code_id'] as String,
       isActive: json['is_active'] as bool? ?? false,
       generatedAt: _date(json['generated_at']),
       revokedAt: _date(json['revoked_at']),

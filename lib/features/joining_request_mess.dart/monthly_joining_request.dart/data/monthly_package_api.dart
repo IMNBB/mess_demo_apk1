@@ -10,7 +10,7 @@ class MonthlyPackageRequestApiService {
 
   /// `POST /monthly_package_request/mess/{mess_id}/monthly_request` (one food type per call).
   Future<PackageRequestResponse> createRequest(
-    int messId,
+    String messId,
     MonthlyPackageRequest request,
   ) async {
     final response = await ApiClient.instance.post(
@@ -31,7 +31,7 @@ class MonthlyPackageRequestApiService {
 
   /// `PATCH /monthly_package_request/requests/{request_id}/cancel` (own pending request,
   /// before `cancel_until_at`). Not wired to a screen yet.
-  Future<PackageRequestResponse> cancelRequest(int requestId) async {
+  Future<PackageRequestResponse> cancelRequest(String requestId) async {
     final response = await ApiClient.instance.patch(
       '/monthly_package_request/requests/$requestId/cancel',
     );

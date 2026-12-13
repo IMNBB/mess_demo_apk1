@@ -105,7 +105,7 @@ class MenuApiService {
   /// `GET /customers/{monthly|flexible}-wallets/{wallet_id}/menu`: the 7 days from
   /// today. Null on 404 (`Wallet not found`: the wallet is not live, or not the
   /// caller's): the screen then shows no menu section.
-  Future<MemberWalletMenu?> walletMenu(RequestKind kind, int walletId) async {
+  Future<MemberWalletMenu?> walletMenu(RequestKind kind, String walletId) async {
     final base = kind == RequestKind.monthly
         ? '/customers/monthly-wallets'
         : '/customers/flexible-wallets';

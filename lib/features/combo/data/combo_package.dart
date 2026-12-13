@@ -44,7 +44,7 @@ String comboMealsLabel(Iterable<String> names) => names.join(' + ');
 /// mess, `combo_packages_config` of a search result).
 class ComboPackage {
   const ComboPackage({
-    required this.monthlyConfigId,
+    this.monthlyConfigId,
     required this.packageTypeId,
     required this.mealIds,
     required this.monthlyCoins,
@@ -56,8 +56,9 @@ class ComboPackage {
     required this.isActive,
   });
 
-  /// What a request for this combo names (`monthly_config_id`).
-  final int monthlyConfigId;
+  /// What a request for this combo names (`monthly_config_id`, a code). Only the search
+  /// answer sends it; the owner's and the admin's answers have none.
+  final String? monthlyConfigId;
   final int packageTypeId;
   final List<int> mealIds;
   final int monthlyCoins;
@@ -70,7 +71,7 @@ class ComboPackage {
 
   factory ComboPackage.fromJson(Map<String, dynamic> json) {
     return ComboPackage(
-      monthlyConfigId: json['monthly_config_id'] as int,
+      monthlyConfigId: json['monthly_config_id'] as String?,
       packageTypeId: _int(json['package_type_id']) ?? 0,
       mealIds: _intList(json['food_type_ids']),
       monthlyCoins: _int(json['monthly_coins']) ?? 0,
@@ -87,7 +88,6 @@ class ComboPackage {
     if (value is! List) return const [];
     return value
         .whereType<Map<String, dynamic>>()
-        .where((item) => item['monthly_config_id'] is int)
         .map(ComboPackage.fromJson)
         .toList();
   }

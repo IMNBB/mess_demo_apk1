@@ -1,6 +1,6 @@
 // Parsed result of GET /messes/drafts (the owner's saved add-mess draft).
 //
-// Backend shape: {mess_draft_id, user_id, current_step, draft_status,
+// Backend shape: {mess_draft_id, current_step, draft_status,
 // draft_data: {basic_details|service_options|timings|packages: {is_submitted, data}}}.
 class AddMessDraft {
   const AddMessDraft({
@@ -56,7 +56,7 @@ class AddMessSubmitResult {
   });
 
   final String message;
-  final int? messId;
+  final String? messId;
 
   /// Backend screen name: `mess_review`, `mess_rejected` or `owner_dashboard`.
   final String nextScreen;
@@ -64,7 +64,7 @@ class AddMessSubmitResult {
   factory AddMessSubmitResult.fromJson(Map<String, dynamic> json) {
     return AddMessSubmitResult(
       message: json['message'] as String? ?? '',
-      messId: json['mess_id'] as int?,
+      messId: json['mess_id'] as String?,
       nextScreen: json['next_screen'] as String? ?? 'mess_review',
     );
   }

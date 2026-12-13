@@ -9,7 +9,7 @@ class OwnerRequestRow {
   const OwnerRequestRow({
     required this.monthly,
     required this.requestId,
-    required this.userId,
+    required this.customer,
     required this.user,
     required this.status,
     required this.expiresAt,
@@ -23,7 +23,7 @@ class OwnerRequestRow {
     return OwnerRequestRow(
       monthly: true,
       requestId: r.requestId,
-      userId: r.userId,
+      customer: r.customer,
       user: r.user,
       status: r.status,
       expiresAt: r.expiresAt,
@@ -44,7 +44,7 @@ class OwnerRequestRow {
     return OwnerRequestRow(
       monthly: false,
       requestId: r.requestId,
-      userId: r.userId,
+      customer: r.customer,
       user: r.user,
       status: r.status,
       expiresAt: r.expiresAt,
@@ -59,8 +59,8 @@ class OwnerRequestRow {
   }
 
   final bool monthly;
-  final int requestId;
-  final int userId;
+  final String requestId;
+  final String customer;
   final RequestUserResponse? user;
   final String status;
   final DateTime expiresAt;

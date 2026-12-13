@@ -35,8 +35,8 @@ class MyRequest {
   });
 
   final RequestKind kind;
-  final int requestId;
-  final int messId;
+  final String requestId;
+  final String messId;
   final String? messName;
   final int foodTypeId;
   final String? foodTypeName;
@@ -78,8 +78,8 @@ class MyRequest {
 
     return MyRequest(
       kind: kind,
-      requestId: json['request_id'] as int,
-      messId: json['mess_id'] as int,
+      requestId: json['request_id'] as String,
+      messId: json['mess_id'] as String,
       messName: json['mess_name'] as String?,
       foodTypeId: json['food_type_id'] as int,
       foodTypeName: json['food_type_name'] as String?,

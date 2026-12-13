@@ -119,7 +119,7 @@ class AdminMess {
     this.comboConfigs = const [],
   });
 
-  final int messId;
+  final String messId;
   final String name;
   final String address;
   final String description;
@@ -186,7 +186,7 @@ class AdminMess {
     ];
 
     return AdminMess(
-      messId: asInt(json['mess_id']),
+      messId: asString(json['mess_id']),
       name: asString(json['mess_name']),
       address: asString(json['mess_address']),
       description: asString(json['mess_description']),

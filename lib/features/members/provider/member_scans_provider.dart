@@ -12,7 +12,7 @@ class MemberScansKey {
   });
 
   final bool isMonthly;
-  final int memberId;
+  final String memberId;
 
   /// An IST day `YYYY-MM-DD`; null = every day.
   final String? date;

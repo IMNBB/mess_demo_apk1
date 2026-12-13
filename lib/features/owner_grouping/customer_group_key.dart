@@ -5,13 +5,13 @@ import 'package:mess_demo_apk1/features/members/presentaion/member_detail_screen
 /// THE ONE PLACE that says which rows belong to the same customer, for the owner Requests
 /// tab and the owner Members tab (spec owner-grouping-transactions, rules 1 and 2).
 ///
-/// Today the key is the row's `user_id`. The security change (S2) will remove `user_id`
-/// from the owner lists and add a stable per-customer code: when that happens, change ONLY
-/// the two lines below (and the model that reads the code), nothing else groups by itself.
+/// The key is the row's `customer`: a stable per-customer code, the same in the request and
+/// member lists. Change ONLY the two lines below (and the model that reads the code),
+/// nothing else groups by itself.
 String customerGroupKey(Object row) {
   return switch (row) {
-    OwnerRequestRow r => 'u${r.userId}',
-    OwnerMemberView m => 'u${m.userId}',
+    OwnerRequestRow r => r.customer,
+    OwnerMemberView m => m.customer,
     _ => throw ArgumentError('Unsupported row for customerGroupKey: $row'),
   };
 }

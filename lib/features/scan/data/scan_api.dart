@@ -22,7 +22,7 @@ class ScanResult {
   /// Inclusive of today; null when the wallet has no end date yet.
   final int? daysLeft;
   final RequestKind? walletKind;
-  final int? walletId;
+  final String? walletId;
 
   factory ScanResult.fromJson(Map<String, dynamic> json) {
     final kind = json['wallet_type'];
@@ -36,7 +36,7 @@ class ScanResult {
           : kind == 'flexible'
           ? RequestKind.flexible
           : null,
-      walletId: (json['wallet_id'] as num?)?.toInt(),
+      walletId: json['wallet_id'] as String?,
     );
   }
 }
@@ -52,7 +52,7 @@ class ScanChoice {
   });
 
   final RequestKind kind;
-  final int walletId;
+  final String walletId;
   final String mealName;
   final String serviceName;
 
@@ -67,7 +67,7 @@ class ScanChoice {
     if (json is! Map<String, dynamic>) return null;
     final kind = json['wallet_kind'];
     final id = json['wallet_id'];
-    if (id is! int || (kind != 'monthly' && kind != 'flexible')) return null;
+    if (id is! String || (kind != 'monthly' && kind != 'flexible')) return null;
     return ScanChoice(
       kind: kind == 'monthly' ? RequestKind.monthly : RequestKind.flexible,
       walletId: id,

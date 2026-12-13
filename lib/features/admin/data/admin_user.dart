@@ -17,7 +17,7 @@ class AdminUser {
     required this.createdAt,
   });
 
-  final int userId;
+  final String userId;
   final String email;
   final String firstName;
   final String lastName;
@@ -31,7 +31,7 @@ class AdminUser {
 
   factory AdminUser.fromJson(Map<String, dynamic> json) {
     return AdminUser(
-      userId: asInt(json['user_id']),
+      userId: asString(json['user_id']),
       email: asString(json['email']),
       firstName: asString(json['first_name']),
       lastName: asString(json['last_name']),
@@ -75,7 +75,7 @@ class AdminUserDetail extends AdminUser {
 
   factory AdminUserDetail.fromJson(Map<String, dynamic> json) {
     return AdminUserDetail(
-      userId: asInt(json['user_id']),
+      userId: asString(json['user_id']),
       email: asString(json['email']),
       firstName: asString(json['first_name']),
       lastName: asString(json['last_name']),
@@ -106,13 +106,13 @@ class AdminAccountAction {
   });
 
   final String message;
-  final int userId;
+  final String userId;
   final bool isLocked;
 
   factory AdminAccountAction.fromJson(Map<String, dynamic> json) {
     return AdminAccountAction(
       message: asString(json['message']),
-      userId: asInt(json['user_id']),
+      userId: asString(json['user_id']),
       isLocked: asBool(json['is_locked']),
     );
   }
@@ -139,11 +139,11 @@ class AdminMembership {
     required this.canUnblock,
   });
 
-  final int memberId;
+  final String memberId;
 
   /// `monthly` or `flexible`.
   final String packageKind;
-  final int messId;
+  final String messId;
   final String messName;
   final String foodTypeName;
   final String serviceOfferedName;
@@ -160,9 +160,9 @@ class AdminMembership {
 
   factory AdminMembership.fromJson(Map<String, dynamic> json) {
     return AdminMembership(
-      memberId: asInt(json['member_id']),
+      memberId: asString(json['member_id']),
       packageKind: asString(json['package_kind']),
-      messId: asInt(json['mess_id']),
+      messId: asString(json['mess_id']),
       messName: asString(json['mess_name']),
       foodTypeName: asString(json['food_type_name']),
       serviceOfferedName: asString(json['service_offered_name']),

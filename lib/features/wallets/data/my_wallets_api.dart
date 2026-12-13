@@ -63,7 +63,7 @@ class MyWalletsApiService {
   /// `GET /customers/{monthly|flexible}-wallets/{id}/scans`: newest first.
   Future<List<WalletScan>> fetchScans(
     RequestKind kind,
-    int walletId, {
+    String walletId, {
     int limit = pageSize,
     int offset = 0,
   }) async {

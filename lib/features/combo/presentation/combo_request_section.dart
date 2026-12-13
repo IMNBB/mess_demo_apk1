@@ -45,8 +45,8 @@ class _ComboRequestSectionState extends ConsumerState<ComboRequestSection> {
   AppLocalizations get _l =>
       AppLocalizations(ref.read(selectedLanguageProvider));
 
-  int? _busyId; // the combo being requested
-  final Map<int, String> _errors = {}; // combo id -> the server's message
+  String? _busyId; // the combo being requested
+  final Map<String, String> _errors = {}; // combo id -> the server's message
 
   String _mealName(int id) {
     for (final food in widget.mess.foodServices) {
@@ -65,7 +65,9 @@ class _ComboRequestSectionState extends ConsumerState<ComboRequestSection> {
     final packageTypeId = widget.monthlyPackageTypeId;
     final serviceTypeId = widget.serviceTypeId;
     final serviceOfferedId = widget.serviceOfferedId;
+    final configId = combo.monthlyConfigId;
     if (_busyId != null ||
+        configId == null ||
         packageTypeId == null ||
         serviceTypeId == null ||
         serviceOfferedId == null) {
@@ -99,8 +101,8 @@ class _ComboRequestSectionState extends ConsumerState<ComboRequestSection> {
     if (confirmed != true || !mounted) return;
 
     setState(() {
-      _busyId = combo.monthlyConfigId;
-      _errors.remove(combo.monthlyConfigId);
+      _busyId = configId;
+      _errors.remove(configId);
     });
     try {
       final created = await const MonthlyPackageRequestApiService().createRequest(
@@ -109,7 +111,7 @@ class _ComboRequestSectionState extends ConsumerState<ComboRequestSection> {
           serviceTypeId: serviceTypeId,
           serviceOfferedId: serviceOfferedId,
           packageTypeId: packageTypeId,
-          monthlyConfigId: combo.monthlyConfigId,
+          monthlyConfigId: configId,
         ),
       );
       if (!mounted) return;
@@ -128,12 +130,12 @@ class _ComboRequestSectionState extends ConsumerState<ComboRequestSection> {
         return;
       }
       // 400 / 404 / 409 and the rest: the server's own message.
-      setState(() => _errors[combo.monthlyConfigId] = apiErrorText(e, _l));
+      setState(() => _errors[configId] = apiErrorText(e, _l));
     } catch (e) {
       if (!mounted) return;
       setState(() {
         _busyId = null;
-        _errors[combo.monthlyConfigId] = apiErrorText(e, _l);
+        _errors[configId] = apiErrorText(e, _l);
       });
     }
   }
@@ -186,7 +188,10 @@ class _ComboRequestSectionState extends ConsumerState<ComboRequestSection> {
 
   @override
   Widget build(BuildContext context) {
-    final combos = widget.mess.comboPackagesConfig;
+    // A combo can only be requested by its code, so one without it is not offered.
+    final combos = widget.mess.comboPackagesConfig
+        .where((combo) => combo.monthlyConfigId != null)
+        .toList();
     if (combos.isEmpty || widget.monthlyPackageTypeId == null) {
       return const SizedBox.shrink();
     }
@@ -328,7 +333,7 @@ class _ComboSentDialog extends ConsumerStatefulWidget {
     required this.onOk,
   });
 
-  final int requestId;
+  final String requestId;
   final String meals;
   final VoidCallback onOk;
 

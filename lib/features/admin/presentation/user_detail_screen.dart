@@ -26,7 +26,7 @@ class _UserDetailScreenState extends State<UserDetailScreen> {
   String? _error;
 
   /// Member id of the membership whose block / unblock call is running.
-  int? _busyKey;
+  String? _busyKey;
 
   /// True while an owner account block / unblock call runs.
   bool _accountBusy = false;
@@ -73,9 +73,6 @@ class _UserDetailScreenState extends State<UserDetailScreen> {
     }
   }
 
-  /// Unique per membership: both kinds can use the same numeric id.
-  int _key(AdminMembership m) => m.isMonthly ? m.memberId : -m.memberId;
-
   Future<void> _toggle(AdminMembership membership, {required bool block}) async {
     final detail = _detail;
     if (detail == null) return;
@@ -110,7 +107,7 @@ class _UserDetailScreenState extends State<UserDetailScreen> {
     if (confirmed != true || !mounted) return;
 
     final messenger = ScaffoldMessenger.of(context);
-    setState(() => _busyKey = _key(membership));
+    setState(() => _busyKey = membership.memberId);
     try {
       const api = AdminMemberApi();
       final result = block
@@ -218,6 +215,8 @@ class _UserDetailScreenState extends State<UserDetailScreen> {
     }
 
     final isOwner = detail.role == 'mess_owner';
+    // Owners and customers can be blocked; an admin account never.
+    final canBlockAccount = detail.role != 'admin';
 
     return RefreshIndicator(
       onRefresh: _load,
@@ -257,7 +256,7 @@ class _UserDetailScreenState extends State<UserDetailScreen> {
               ),
             ],
           ),
-          if (isOwner)
+          if (canBlockAccount)
             AdminSectionCard(
               title: AdminStrings.sectionAccount,
               children: [
@@ -340,7 +339,7 @@ class _UserDetailScreenState extends State<UserDetailScreen> {
             for (final membership in detail.memberships)
               _MembershipCard(
                 membership: membership,
-                busy: _busyKey == _key(membership),
+                busy: _busyKey == membership.memberId,
                 anyBusy: _busyKey != null,
                 onBlock: () => _toggle(membership, block: true),
                 onUnblock: () => _toggle(membership, block: false),

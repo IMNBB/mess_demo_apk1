@@ -10,6 +10,10 @@ class MealTiming {
   final Set<String> offDays = {};
 }
 
+/// True when [end] is earlier in the day than [start], i.e. the window would run past midnight.
+bool endsBeforeStart(TimeOfDay start, TimeOfDay end) =>
+    end.hour * 60 + end.minute < start.hour * 60 + start.minute;
+
 class MealPackageConfig {
   bool monthly = false;
   bool flexible = false;
@@ -31,6 +35,8 @@ class TimingCard extends StatelessWidget {
     required this.closedDaysTitle,
     required this.closedDaysSubtitle,
     required this.dayLabel,
+    required this.closedLabel,
+    required this.openEveryDayLabel,
     required this.onPickStart,
     required this.onPickEnd,
     required this.onToggleOffDay,
@@ -44,6 +50,8 @@ class TimingCard extends StatelessWidget {
   final String closedDaysTitle;
   final String closedDaysSubtitle;
   final String Function(String day) dayLabel;
+  final String closedLabel;
+  final String openEveryDayLabel;
   final VoidCallback onPickStart;
   final VoidCallback onPickEnd;
   final ValueChanged<String> onToggleOffDay;
@@ -91,17 +99,12 @@ class TimingCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 10),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: kWeekDays.map((day) {
-              final selected = timing.offDays.contains(day);
-              return FilterChip(
-                label: Text(dayLabel(day)),
-                selected: selected,
-                onSelected: (_) => onToggleOffDay(day),
-              );
-            }).toList(),
+          ClosedDaysPicker(
+            closedDays: timing.offDays,
+            dayLabel: dayLabel,
+            closedLabel: closedLabel,
+            noneLabel: openEveryDayLabel,
+            onToggle: onToggleOffDay,
           ),
         ],
       ),
@@ -111,6 +114,59 @@ class TimingCard extends StatelessWidget {
   static String _format(TimeOfDay? time, String selectLabel) {
     if (time == null) return selectLabel;
     return '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}';
+  }
+}
+
+/// The seven week-day chips of one meal. A chosen day means the mess is CLOSED that day: it is
+/// drawn solid with white text, and a line under the chips names the closed days.
+class ClosedDaysPicker extends StatelessWidget {
+  const ClosedDaysPicker({
+    super.key,
+    required this.closedDays,
+    required this.dayLabel,
+    required this.closedLabel,
+    required this.noneLabel,
+    required this.onToggle,
+  });
+
+  final Set<String> closedDays;
+  final String Function(String day) dayLabel;
+  final String closedLabel;
+  final String noneLabel;
+  final ValueChanged<String> onToggle;
+
+  @override
+  Widget build(BuildContext context) {
+    final closed = kWeekDays.where(closedDays.contains).map(dayLabel).join(', ');
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: kWeekDays.map((day) {
+            final selected = closedDays.contains(day);
+            return FilterChip(
+              label: Text(dayLabel(day)),
+              selected: selected,
+              selectedColor: AppColors.primary,
+              checkmarkColor: Colors.white,
+              labelStyle: TextStyle(
+                color: selected ? Colors.white : AppColors.textPrimary,
+                fontWeight: FontWeight.w600,
+              ),
+              onSelected: (_) => onToggle(day),
+            );
+          }).toList(),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          closed.isEmpty ? noneLabel : '$closedLabel: $closed',
+          style: const TextStyle(fontWeight: FontWeight.w700),
+        ),
+      ],
+    );
   }
 }
 

@@ -2,7 +2,7 @@ import 'package:mess_demo_apk1/features/combo/data/combo_package.dart';
 
 class MessMemberOut {
   const MessMemberOut({
-    required this.user_id,
+    required this.customer,
     required this.food_type,
     required this.serviceType,
     required this.service_offered,
@@ -29,7 +29,8 @@ class MessMemberOut {
     this.meals = const MealList(),
   });
 
-  final int user_id;
+  /// The code of the customer: the same in every row of one person (grouping only).
+  final String customer;
   final int food_type;
   final int serviceType;
   final int service_offered;
@@ -45,7 +46,7 @@ class MessMemberOut {
 
   // Phase 10 owner-list fields (all optional: a missing key is null).
   /// The member row id.
-  final int? memberId;
+  final String? memberId;
   final String? memberName;
   final String? memberPhone;
 
@@ -75,7 +76,7 @@ class MessMemberOut {
 
   factory MessMemberOut.fromJson(Map<String, dynamic> json) {
     return MessMemberOut(
-      user_id: json["user_id"] as int,
+      customer: json["customer"] as String,
       food_type: json["food_type_id"] as int,
       serviceType: json["service_type_id"] as int,
       service_offered: json["service_offered_id"] as int,
@@ -87,7 +88,7 @@ class MessMemberOut {
       isExtendible: json["is_extendible"] == true,
       extended_days: _int(json["extended_days"]) ?? 0,
       carry_forward_points: _int(json["carry_forward_points"]) ?? 0,
-      memberId: _int(json["member_id"]),
+      memberId: _text(json["member_id"]),
       memberName: _text(json["member_name"]),
       memberPhone: _text(json["member_phone"]),
       coinsLeft: _int(json["coins_left"]),

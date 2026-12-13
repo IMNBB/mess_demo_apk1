@@ -89,7 +89,7 @@ class AdminMessApi {
     return _rows(decoded, AdminMess.fromJson);
   }
 
-  Future<AdminMess> detail(int messId) async {
+  Future<AdminMess> detail(String messId) async {
     final decoded = await _getJson(
       '/verify/messes/$messId',
       fallback: 'Could not load this mess. Please try again.',
@@ -98,7 +98,7 @@ class AdminMessApi {
   }
 
   /// Returns the server's confirmation message.
-  Future<String> verify(int messId) async {
+  Future<String> verify(String messId) async {
     final json = await _patchJson(
       '/verify/mess/$messId/verify',
       fallback: 'Could not verify this mess. Please try again.',
@@ -107,7 +107,7 @@ class AdminMessApi {
   }
 
   /// [reason] must be 3 to 500 characters (the server checks it too).
-  Future<String> reject(int messId, String reason) async {
+  Future<String> reject(String messId, String reason) async {
     final json = await _patchJson(
       '/verify/mess/$messId/reject',
       body: {'reason': reason},
@@ -140,7 +140,7 @@ class AdminUserApi {
     return _rows(decoded, AdminUser.fromJson);
   }
 
-  Future<AdminUserDetail> detail(int userId) async {
+  Future<AdminUserDetail> detail(String userId) async {
     final decoded = await _getJson(
       '/admin/users/$userId',
       fallback: 'Could not load this user. Please try again.',
@@ -149,11 +149,11 @@ class AdminUserApi {
   }
 
   /// Blocks a mess owner's account (the owner cannot sign in).
-  Future<AdminAccountAction> block(int userId) => _act(userId, 'block');
+  Future<AdminAccountAction> block(String userId) => _act(userId, 'block');
 
-  Future<AdminAccountAction> unblock(int userId) => _act(userId, 'unblock');
+  Future<AdminAccountAction> unblock(String userId) => _act(userId, 'unblock');
 
-  Future<AdminAccountAction> _act(int userId, String action) async {
+  Future<AdminAccountAction> _act(String userId, String action) async {
     final json = await _patchJson(
       '/admin/users/$userId/$action',
       fallback: 'Could not $action this account. Please try again.',
@@ -169,8 +169,8 @@ class AdminRequestApi {
   Future<List<AdminPackageRequest>> list({
     required bool monthly,
     String? status,
-    int? userId,
-    int? messId,
+    String? userId,
+    String? messId,
     int limit = adminPageSize,
     int offset = 0,
   }) async {
@@ -196,8 +196,8 @@ class AdminWalletApi {
   Future<List<AdminWallet>> list({
     required bool monthly,
     String? status,
-    int? userId,
-    int? messId,
+    String? userId,
+    String? messId,
     int limit = adminPageSize,
     int offset = 0,
   }) async {
@@ -221,8 +221,8 @@ class AdminTransactionApi {
   const AdminTransactionApi();
 
   Future<List<AdminTransaction>> list({
-    int? userId,
-    int? messId,
+    String? userId,
+    String? messId,
     int? foodTypeId,
     DateTime? dateFrom,
     DateTime? dateTo,
@@ -252,17 +252,17 @@ class AdminMemberApi {
 
   Future<AdminMemberAction> block({
     required bool monthly,
-    required int memberId,
+    required String memberId,
   }) => _act(monthly: monthly, memberId: memberId, action: 'block');
 
   Future<AdminMemberAction> unblock({
     required bool monthly,
-    required int memberId,
+    required String memberId,
   }) => _act(monthly: monthly, memberId: memberId, action: 'unblock');
 
   Future<AdminMemberAction> _act({
     required bool monthly,
-    required int memberId,
+    required String memberId,
     required String action,
   }) async {
     final json = await _patchJson(

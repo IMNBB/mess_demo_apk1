@@ -14,7 +14,7 @@ class MonthlyPackageRequest {
 
   /// Combo package: the package asked for (`monthly_config_id` of the combo). A combo is
   /// always requested by it.
-  final int? monthlyConfigId;
+  final String? monthlyConfigId;
   final int serviceTypeId; // NonNegativeInt, 0 (Veg) is allowed
   final int serviceOfferedId; // PositiveInt
   final int packageTypeId; // must be 1 (Monthly)

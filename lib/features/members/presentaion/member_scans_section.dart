@@ -21,7 +21,7 @@ class MemberScansSection extends ConsumerStatefulWidget {
 
   final AppLocalizations l;
   final bool isMonthly;
-  final int memberId;
+  final String memberId;
 
   @override
   ConsumerState<MemberScansSection> createState() => _MemberScansSectionState();

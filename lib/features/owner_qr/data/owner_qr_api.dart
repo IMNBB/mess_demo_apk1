@@ -59,11 +59,12 @@ class OwnerQrApiService {
     return _qr(response, 'Could not make a new QR. Please try again.');
   }
 
-  /// `PATCH /qr/{qr_id}/revoke` with an optional reason (up to 500 characters).
-  Future<void> revoke(int qrId, {String? reason}) async {
+  /// `PATCH /qr/my-mess/revoke` (no id: the server finds the active QR from the token)
+  /// with an optional reason (up to 500 characters).
+  Future<void> revoke({String? reason}) async {
     final text = reason?.trim();
     final response = await ApiClient.instance.patch(
-      '/qr/$qrId/revoke',
+      '/qr/my-mess/revoke',
       body: <String, dynamic>{
         if (text != null && text.isNotEmpty) 'reason': text,
       },

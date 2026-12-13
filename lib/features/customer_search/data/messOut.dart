@@ -29,7 +29,7 @@ class MessOut {
     this.comboPackagesConfig = const [],
   });
 
-  final int messId;
+  final String messId;
   final String messName;
   final String messAddress;
   final String messDescription;
@@ -58,7 +58,7 @@ class MessOut {
 
   factory MessOut.fromJson(Map<String, dynamic> json) {
     return MessOut(
-      messId: json['mess_id'] as int,
+      messId: json['mess_id'] as String,
       messName: json['mess_name'] as String,
       messAddress: json['mess_address'] as String,
       messDescription: json['mess_description'] as String,

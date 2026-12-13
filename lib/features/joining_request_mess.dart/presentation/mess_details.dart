@@ -212,7 +212,7 @@ class _MessDetailScreenState extends ConsumerState<MessDetailScreen> {
     // One request per meal (food type), sent one after the other. A failure of one meal
     // does not stop the others; every meal reports its own result.
     final sent = <int>[];
-    final sentIds = <int, int>{}; // meal -> request id (for Cancel in the result)
+    final sentIds = <int, String>{}; // meal -> request id (for Cancel in the result)
     final failed = <int, String>{};
     var profileMissing = false;
     for (final foodTypeId in foodTypeIds) {
@@ -323,7 +323,7 @@ class _MessDetailScreenState extends ConsumerState<MessDetailScreen> {
 
   void _showResult({
     required List<int> sent,
-    required Map<int, int> sentIds,
+    required Map<int, String> sentIds,
     required Map<int, String> failed,
   }) {
     final allSent = failed.isEmpty;
@@ -691,7 +691,7 @@ class _ResultDialog extends ConsumerStatefulWidget {
   final String title;
 
   /// (meal name, request id)
-  final List<(String, int)> sent;
+  final List<(String, String)> sent;
 
   /// (meal name, server message)
   final List<(String, String)> failed;
@@ -706,11 +706,11 @@ class _ResultDialogState extends ConsumerState<_ResultDialog> {
   // Server errors are shown in the user's language (apiErrorText).
   AppLocalizations get _l => AppLocalizations(ref.read(selectedLanguageProvider));
 
-  final Set<int> _cancelled = {};
-  final Set<int> _busy = {};
-  final Map<int, String> _errors = {};
+  final Set<String> _cancelled = {};
+  final Set<String> _busy = {};
+  final Map<String, String> _errors = {};
 
-  Future<void> _cancel(int requestId) async {
+  Future<void> _cancel(String requestId) async {
     if (_busy.contains(requestId)) return;
     setState(() => _busy.add(requestId)); // also blocks a second tap during the confirm
     final confirmed = await showDialog<bool>(

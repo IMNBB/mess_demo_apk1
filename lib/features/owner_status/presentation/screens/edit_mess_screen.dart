@@ -394,9 +394,12 @@ class _EditMessScreenState extends ConsumerState<EditMessScreen> {
       if (timing == null || timing.start == null || timing.end == null) {
         return _l.text('addMess.validation.timingRequired');
       }
-      // An end before the start is allowed (a window that crosses midnight).
       if (timing.start == timing.end) {
         return _l.text('addMess.validation.timingInvalid');
+      }
+      // A meal ends on the day it starts: it cannot run past midnight.
+      if (endsBeforeStart(timing.start!, timing.end!)) {
+        return _l.text('addMess.validation.timingPastMidnight');
       }
     }
     return null;
@@ -857,18 +860,14 @@ class _EditMessScreenState extends ConsumerState<EditMessScreen> {
         children: [
           Text(meal.name, style: const TextStyle(fontWeight: FontWeight.w800)),
           const SizedBox(height: 10),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: kWeekDays.map((day) {
-              return FilterChip(
-                label: Text(l.text('day.$day')),
-                selected: timing.offDays.contains(day),
-                onSelected: (_) => setState(() {
-                  if (!timing.offDays.remove(day)) timing.offDays.add(day);
-                }),
-              );
-            }).toList(),
+          ClosedDaysPicker(
+            closedDays: timing.offDays,
+            dayLabel: (day) => l.text('day.$day'),
+            closedLabel: l.text('offDays.closed'),
+            noneLabel: l.text('offDays.none'),
+            onToggle: (day) => setState(() {
+              if (!timing.offDays.remove(day)) timing.offDays.add(day);
+            }),
           ),
         ],
       ),

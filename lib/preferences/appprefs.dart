@@ -14,7 +14,6 @@ class AppPreferences {
   static const String keyLastName = 'lastName';
   static const String keyEmail = 'email';
   static const String keySelectedLanguage = 'selectedLanguage';
-  static const String keyUserId = 'userId';
   static const String keyUserRole = 'userRole';
   static const String keyNextScreen = 'nextScreen';
   static const String keyCustomerPhone = 'customerPhone';

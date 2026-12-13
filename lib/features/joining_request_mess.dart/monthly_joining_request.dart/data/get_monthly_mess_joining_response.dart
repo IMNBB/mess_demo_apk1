@@ -5,8 +5,7 @@ import 'package:mess_demo_apk1/features/joining_request_mess.dart/request_refere
 class MonthlyRequestOwnerResponse {
   const MonthlyRequestOwnerResponse({
     required this.requestId,
-    required this.userId,
-    required this.messId,
+    required this.customer,
     required this.user,
     required this.foodTypeId,
     required this.serviceTypeId,
@@ -31,9 +30,10 @@ class MonthlyRequestOwnerResponse {
     this.meals = const MealList(),
   });
 
-  final int requestId;
-  final int userId;
-  final int messId;
+  final String requestId;
+
+  /// The code of the customer: the same in every row of one person (grouping only).
+  final String customer;
 
   final RequestUserResponse? user;
 
@@ -73,9 +73,8 @@ class MonthlyRequestOwnerResponse {
 
   factory MonthlyRequestOwnerResponse.fromJson(Map<String, dynamic> json) {
     return MonthlyRequestOwnerResponse(
-      requestId: json['request_id'] as int,
-      userId: json['user_id'] as int,
-      messId: json['mess_id'] as int,
+      requestId: json['request_id'] as String,
+      customer: json['customer'] as String,
 
       user: json['user'] == null
           ? null

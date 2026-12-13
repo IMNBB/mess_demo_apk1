@@ -18,7 +18,7 @@ import 'package:mess_demo_apk1/features/members/presentaion/member_scans_section
 class OwnerMemberView {
   const OwnerMemberView({
     required this.isMonthly,
-    required this.userId,
+    required this.customer,
     this.memberId,
     this.name,
     this.phone,
@@ -42,7 +42,7 @@ class OwnerMemberView {
   factory OwnerMemberView.monthly(MessMemberOut m) {
     return OwnerMemberView(
       isMonthly: true,
-      userId: m.user_id,
+      customer: m.customer,
       memberId: m.memberId,
       name: m.memberName,
       phone: m.memberPhone,
@@ -68,7 +68,7 @@ class OwnerMemberView {
   factory OwnerMemberView.flexible(MessFlexibleMemberOut m) {
     return OwnerMemberView(
       isMonthly: false,
-      userId: m.user_id,
+      customer: m.customer,
       memberId: m.memberId,
       name: m.memberName,
       phone: m.memberPhone,
@@ -86,10 +86,11 @@ class OwnerMemberView {
   }
 
   final bool isMonthly;
-  final int userId;
+  /// The customer's code, only used to group rows. Never shown.
+  final String customer;
 
   /// The member row id (`member_id`), used for the scan history; null when not sent.
-  final int? memberId;
+  final String? memberId;
   final String? name;
   final String? phone;
   final String? mealName;
@@ -112,13 +113,13 @@ class OwnerMemberView {
   /// A combo package member: [mealName] lists all its meals ("Lunch + Dinner").
   final bool isCombo;
 
-  /// The member's name, or "Member #id" (the user id) when the server sent none.
+  /// The member's name, or "Member" when the server sent none.
   String displayName(AppLocalizations l) {
     final text = name?.trim();
     if (text != null && text.isNotEmpty) {
       return text;
     }
-    return l.text('ownerMembers.fallbackName').replaceAll('{id}', '$userId');
+    return l.text('ownerMembers.fallbackName');
   }
 
   /// "Monthly" or "Flexible".

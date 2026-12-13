@@ -41,7 +41,7 @@ class MonthlyRequestOwnerApiService {
   /// reject sends `{request_id, status: rejected, rejection_reason}`.
   /// 404 not found, 409 already processed, 410 expired, 422 for a bad reason.
   Future<void> decideRequest(
-    int requestId, {
+    String requestId, {
     required bool approve,
     String? rejectionReason,
   }) async {

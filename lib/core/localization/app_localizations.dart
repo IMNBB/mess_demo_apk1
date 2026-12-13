@@ -146,6 +146,8 @@ class AppLocalizations {
           'Set start and end time for every selected meal.',
       'addMess.validation.timingInvalid':
           'Start and end time must be different.',
+      'addMess.validation.timingPastMidnight':
+          'A meal cannot run past midnight. End it by 11:59 PM.',
       'addMess.validation.offDaysInvalid':
           'A meal cannot be closed on all 7 days.',
       'addMess.validation.packageRequired':
@@ -172,6 +174,8 @@ class AppLocalizations {
       'day.friday': 'Friday',
       'day.saturday': 'Saturday',
       'day.sunday': 'Sunday',
+      'offDays.closed': 'Closed',
+      'offDays.none': 'Open every day',
       // Edit mess screen (English only).
       'editMess.title': 'Edit mess',
       'editMess.editMess': 'Edit mess',
@@ -413,7 +417,7 @@ class AppLocalizations {
       'ownerHome.pendingRequestsOne': '1 pending request',
       'ownerHome.pendingRequestsHint': 'Tap to review them',
       'ownerHome.pendingError': 'Could not load pending requests.',
-      'ownerMembers.fallbackName': 'Member #{id}',
+      'ownerMembers.fallbackName': 'Member',
       'ownerMembers.detailTitle': 'Member details',
       'ownerMembers.allMeals': 'All meals',
       'ownerMembers.searchHint': 'Search by name or phone',
@@ -679,6 +683,8 @@ class AppLocalizations {
           'हर चुने गए भोजन के लिए शुरू और खत्म होने का समय सेट करें।',
       'addMess.validation.timingInvalid':
           'शुरू और खत्म होने का समय अलग-अलग होना चाहिए।',
+      'addMess.validation.timingPastMidnight':
+          'भोजन का समय आधी रात के बाद नहीं जा सकता। इसे रात 11:59 तक खत्म करें।',
       'addMess.validation.offDaysInvalid': 'भोजन सभी 7 दिन बंद नहीं हो सकता।',
       'addMess.validation.packageRequired':
           'कम से कम एक भोजन के लिए मासिक या फ्लेक्सिबल पैकेज चुनें।',
@@ -704,6 +710,8 @@ class AppLocalizations {
       'day.friday': 'शुक्रवार',
       'day.saturday': 'शनिवार',
       'day.sunday': 'रविवार',
+      'offDays.closed': 'बंद',
+      'offDays.none': 'हर दिन खुला',
       'customerForm.title': 'अपनी जानकारी दें',
       'customerForm.subtitle':
           'किसी भी मेस को खोजने या जुड़ने से पहले यह फॉर्म एक बार पूरा करें।',
@@ -923,7 +931,7 @@ class AppLocalizations {
       'ownerHome.pendingRequestsOne': '1 लंबित अनुरोध',
       'ownerHome.pendingRequestsHint': 'देखने के लिए टैप करें',
       'ownerHome.pendingError': 'लंबित अनुरोध लोड नहीं हो सके।',
-      'ownerMembers.fallbackName': 'सदस्य #{id}',
+      'ownerMembers.fallbackName': 'सदस्य',
       'ownerMembers.detailTitle': 'सदस्य की जानकारी',
       'ownerMembers.allMeals': 'सभी भोजन',
       'ownerMembers.searchHint': 'नाम या फ़ोन से खोजें',
@@ -1187,6 +1195,8 @@ class AppLocalizations {
           'प्रत्येक निवडलेल्या जेवणासाठी सुरू आणि समाप्त वेळ सेट करा.',
       'addMess.validation.timingInvalid':
           'सुरू आणि समाप्त वेळ वेगळी असावी.',
+      'addMess.validation.timingPastMidnight':
+          'जेवणाची वेळ मध्यरात्रीनंतर जाऊ शकत नाही. ती रात्री 11:59 पर्यंत संपवा.',
       'addMess.validation.offDaysInvalid': 'जेवण सर्व 7 दिवस बंद असू शकत नाही.',
       'addMess.validation.packageRequired':
           'किमान एका जेवणासाठी मासिक किंवा फ्लेक्सिबल पॅकेज निवडा.',
@@ -1212,6 +1222,8 @@ class AppLocalizations {
       'day.friday': 'शुक्रवार',
       'day.saturday': 'शनिवार',
       'day.sunday': 'रविवार',
+      'offDays.closed': 'बंद',
+      'offDays.none': 'दररोज सुरू',
       'customerForm.title': 'तुमची माहिती द्या',
       'customerForm.subtitle':
           'कोणताही मेस शोधण्यापूर्वी किंवा सामील होण्यापूर्वी हा फॉर्म एकदा पूर्ण करा.',
@@ -1430,7 +1442,7 @@ class AppLocalizations {
       'ownerHome.pendingRequestsOne': '1 प्रलंबित विनंती',
       'ownerHome.pendingRequestsHint': 'पाहण्यासाठी टॅप करा',
       'ownerHome.pendingError': 'प्रलंबित विनंत्या लोड करता आल्या नाहीत.',
-      'ownerMembers.fallbackName': 'सदस्य #{id}',
+      'ownerMembers.fallbackName': 'सदस्य',
       'ownerMembers.detailTitle': 'सदस्याची माहिती',
       'ownerMembers.allMeals': 'सर्व जेवणे',
       'ownerMembers.searchHint': 'नाव किंवा फोनने शोधा',

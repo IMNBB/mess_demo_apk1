@@ -44,15 +44,7 @@ class _Pager<T> {
 }
 
 class PackageTypeSelector extends ConsumerStatefulWidget {
-  /// [messId] is not needed by the list calls any more (the mess comes from the token); it
-  /// stays so the existing call sites keep working.
-  const PackageTypeSelector({
-    super.key,
-    this.messId = 0,
-    this.embedded = false,
-  });
-
-  final int messId;
+  const PackageTypeSelector({super.key, this.embedded = false});
 
   /// True when shown as the Requests tab of the owner shell (own title row instead of an
   /// AppBar, no own Scaffold).
@@ -163,7 +155,7 @@ class _PackageTypeSelectorState extends ConsumerState<PackageTypeSelector> {
   /// Sends the decision. Approve sends no reason; reject sends the reason.
   Future<void> _send({
     required bool monthly,
-    required int requestId,
+    required String requestId,
     required bool approve,
     String? reason,
   }) async {
@@ -205,7 +197,7 @@ class _PackageTypeSelectorState extends ConsumerState<PackageTypeSelector> {
   /// and Allow all).
   Future<(bool, String)> _tryAllow({
     required bool monthly,
-    required int requestId,
+    required String requestId,
   }) async {
     try {
       await _send(monthly: monthly, requestId: requestId, approve: true);
@@ -215,7 +207,7 @@ class _PackageTypeSelectorState extends ConsumerState<PackageTypeSelector> {
     }
   }
 
-  Future<void> _allow({required bool monthly, required int requestId}) async {
+  Future<void> _allow({required bool monthly, required String requestId}) async {
     final result = await _tryAllow(monthly: monthly, requestId: requestId);
     _afterDecision(monthly: monthly, message: result.$2);
   }
@@ -382,7 +374,7 @@ class _PackageTypeSelectorState extends ConsumerState<PackageTypeSelector> {
     return cards;
   }
 
-  Future<void> _deny({required bool monthly, required int requestId}) async {
+  Future<void> _deny({required bool monthly, required String requestId}) async {
     if (_busy.contains('${monthly ? 'm' : 'f'}$requestId')) {
       return;
     }

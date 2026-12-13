@@ -20,7 +20,7 @@ class WalletDetailArgs {
   const WalletDetailArgs(this.kind, this.walletId);
 
   final RequestKind kind;
-  final int walletId;
+  final String walletId;
 }
 
 /// One wallet in full: mess, meal, status, coins (left, used, granted with a progress

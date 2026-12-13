@@ -30,8 +30,8 @@ class MyWallet {
   });
 
   final RequestKind kind;
-  final int walletId;
-  final int? messId;
+  final String walletId;
+  final String? messId;
   final String? messName;
   final int? foodTypeId;
   final String? foodTypeName;
@@ -73,8 +73,8 @@ class MyWallet {
   factory MyWallet.fromJson(RequestKind kind, Map<String, dynamic> json) {
     return MyWallet(
       kind: kind,
-      walletId: json['wallet_id'] as int,
-      messId: _int(json['mess_id']),
+      walletId: json['wallet_id'] as String,
+      messId: json['mess_id'] as String?,
       messName: json['mess_name'] as String?,
       foodTypeId: _int(json['food_type_id']),
       foodTypeName: json['food_type_name'] as String?,
@@ -106,7 +106,7 @@ class WalletScan {
     this.balanceAfter,
   });
 
-  final int scanLogId;
+  final String scanLogId;
 
   /// The server sends UTC; shown in the phone's local time.
   final DateTime scannedAt;
@@ -116,7 +116,7 @@ class WalletScan {
 
   factory WalletScan.fromJson(Map<String, dynamic> json) {
     return WalletScan(
-      scanLogId: json['scan_log_id'] as int,
+      scanLogId: json['scan_log_id'] as String,
       scannedAt: DateTime.parse(json['scanned_at'] as String),
       mealName: json['meal_name'] as String?,
       coinsDeducted: (json['coins_deducted'] as num?)?.toInt() ?? 0,

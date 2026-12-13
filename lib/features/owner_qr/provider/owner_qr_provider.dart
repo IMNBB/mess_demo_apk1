@@ -84,7 +84,7 @@ class OwnerQrNotifier extends StateNotifier<OwnerQrState> {
     if (current == null) return false;
     state = OwnerQrState(qr: current, loading: false, busy: true);
     try {
-      await _api.revoke(current.qrId, reason: reason);
+      await _api.revoke(reason: reason);
       if (!mounted) return true;
       state = const OwnerQrState(loading: false);
       _onChanged();

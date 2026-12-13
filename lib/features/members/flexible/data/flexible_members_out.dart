@@ -1,6 +1,6 @@
 class MessFlexibleMemberOut {
   const MessFlexibleMemberOut({
-    required this.user_id,
+    required this.customer,
     required this.food_type,
     required this.serviceType,
     required this.service_offered,
@@ -21,7 +21,8 @@ class MessFlexibleMemberOut {
     this.packageTypeName,
   });
 
-  final int user_id;
+  /// The code of the customer: the same in every row of one person (grouping only).
+  final String customer;
   final int food_type;
   final int serviceType;
   final int service_offered;
@@ -31,7 +32,7 @@ class MessFlexibleMemberOut {
 
   // Phase 10 owner-list fields (all optional: a missing key is null).
   /// The member row id.
-  final int? memberId;
+  final String? memberId;
   final String? memberName;
   final String? memberPhone;
 
@@ -57,14 +58,14 @@ class MessFlexibleMemberOut {
 
   factory MessFlexibleMemberOut.fromJson(Map<String, dynamic> json) {
     return MessFlexibleMemberOut(
-      user_id: json["user_id"] as int,
+      customer: json["customer"] as String,
       food_type: json["food_type_id"] as int,
       serviceType: json["service_type_id"] as int,
       service_offered: json["service_offered_id"] as int,
       start_date: _date(json["start_date"]),
       end_date: _date(json["end_date"]),
       total_coins: _int(json["total_coins"]),
-      memberId: _int(json["member_id"]),
+      memberId: _text(json["member_id"]),
       memberName: _text(json["member_name"]),
       memberPhone: _text(json["member_phone"]),
       coinsLeft: _int(json["coins_left"]),

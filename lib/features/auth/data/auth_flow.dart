@@ -76,7 +76,6 @@ class AuthFlow {
 
   static Future<void> _saveProfile(LoginUser user) async {
     final prefs = AppPreferences.instance;
-    await prefs.saveInt(key: AppPreferences.keyUserId, value: user.userId);
     await prefs.saveString(key: AppPreferences.keyEmail, value: user.email);
     await prefs.saveString(
       key: AppPreferences.keyFirstName,

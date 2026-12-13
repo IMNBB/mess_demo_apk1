@@ -221,7 +221,7 @@ class MemberMealWeek {
 
 /// `GET /customers/{monthly|flexible}-wallets/{wallet_id}/menu`: the 7 days from today
 /// for every meal of the wallet. The wallet and mess ids are not kept (the screen
-/// already has them; they may become encrypted codes with security S2).
+/// already has them).
 class MemberWalletMenu {
   const MemberWalletMenu({required this.messName, required this.meals});
 

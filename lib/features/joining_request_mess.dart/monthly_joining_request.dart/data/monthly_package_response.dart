@@ -18,7 +18,7 @@ class PackageRequestResponse {
     this.meals = const MealList(),
   });
 
-  final int requestId;
+  final String requestId;
   final int foodTypeId;
   final int serviceOfferedId;
   final int serviceTypeId;
@@ -34,7 +34,7 @@ class PackageRequestResponse {
 
   factory PackageRequestResponse.fromJson(Map<String, dynamic> j) =>
       PackageRequestResponse(
-        requestId: j['request_id'] as int,
+        requestId: j['request_id'] as String,
         foodTypeId: j['food_type_id'] as int,
         serviceOfferedId: j['service_offered_id'] as int,
         serviceTypeId: j['service_type_id'] as int,

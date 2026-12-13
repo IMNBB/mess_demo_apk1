@@ -15,7 +15,7 @@ class MemberScan {
     required this.balanceAfter,
   });
 
-  final int? scanLogId;
+  final String? scanLogId;
 
   /// The scan instant (the server sends UTC with a `Z`); shown in India time.
   final DateTime? scannedAt;
@@ -31,7 +31,7 @@ class MemberScan {
         value is String && value.trim().isNotEmpty ? value : null;
     final at = json['scanned_at'];
     return MemberScan(
-      scanLogId: (json['scan_log_id'] as num?)?.toInt(),
+      scanLogId: text(json['scan_log_id']),
       scannedAt: at is String ? DateTime.tryParse(at) : null,
       scanDate: text(json['scan_date']),
       mealName: text(json['meal_name']),
@@ -48,7 +48,7 @@ class MemberScansApi {
 
   Future<List<MemberScan>> getScans({
     required bool isMonthly,
-    required int memberId,
+    required String memberId,
     required int limit,
     required int offset,
     String? date,
